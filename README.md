@@ -1,5 +1,7 @@
 # MuJoCo Web Simulator
 
+https://vistec-ist-robotics.github.io/brain-web-mujoco/
+
 A browser-based MuJoCo simulator for legged robots. MuJoCo compiled to
 WebAssembly runs the physics entirely client-side and Three.js renders it,
 so there is no backend: the site is static files.
