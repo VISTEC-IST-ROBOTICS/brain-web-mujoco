@@ -9,8 +9,11 @@ const W = 1080;
 const H = 1350;
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
-const logo = new Image();
-logo.src = 'assets/brain_logo_v2.webp';
+const logos = ['assets/brain_logo_v2.webp', 'assets/vistec_logo.svg'].map((src) => {
+  const image = new Image();
+  image.src = src;
+  return image;
+});
 
 export async function saveScreenshot(stage, robot, variant) {
   const canvas = await drawScreenshot(stage, robot, variant);
@@ -55,13 +58,27 @@ async function drawScreenshot(stage, robot, variant) {
 
   ctx.drawImage(stage.snapshot(W, 860), 0, 150);
 
-  // Header: the lab logo on a white badge, and the page's name.
-  await logo.decode().catch(() => {});
-  if (logo.naturalWidth) {
+  // Header: the BRAIN and VISTEC logos side by side on a white badge, and
+  // the page's name.
+  await Promise.all(logos.map((im) => im.decode().catch(() => {})));
+  const shown = logos.filter((im) => im.naturalWidth);
+  if (shown.length) {
     const h = 64;
-    const w = h * logo.naturalWidth / logo.naturalHeight;
+    const gap = 18; // each side of the divider
+    const widths = shown.map((im) => h * im.naturalWidth / im.naturalHeight);
+    const w = widths.reduce((a, b) => a + b, 0) + 2 * gap * (shown.length - 1);
     roundRect(ctx, 56, 56, w + 32, h + 24, 14, '#ffffff');
-    ctx.drawImage(logo, 72, 68, w, h);
+    let x = 72;
+    shown.forEach((im, i) => {
+      if (i > 0) {
+        x += gap;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+        ctx.fillRect(x - 1, 68, 2, h);
+        x += gap;
+      }
+      ctx.drawImage(im, x, 68, widths[i], h);
+      x += widths[i];
+    });
   }
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';

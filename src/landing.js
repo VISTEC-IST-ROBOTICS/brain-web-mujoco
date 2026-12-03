@@ -9,7 +9,7 @@ export function showLanding(robots, requested) {
   root.id = 'landing';
   root.innerHTML = `
     <header>
-      <img class="logo" src="assets/brain_logo_v2.webp" alt="BRAIN VISTEC">
+      <div class="logo"><img src="assets/brain_logo_v2.webp" alt="BRAIN"><img src="assets/vistec_logo.svg" alt="VISTEC"></div>
       <h1>Robots @ BRAIN-VISTEC</h1>
       <p>Pick a robot and observe them right here in your browser.</p>
     </header>
@@ -22,7 +22,7 @@ export function showLanding(robots, requested) {
       <h2 class="section-title">Robot Summon</h2>
       <a class="card summon-card" href="summon.html">
         <div class="art" aria-hidden="true">
-          <div class="mini-box"><i class="lid"></i><i class="crate"><img src="assets/brain_logo_v2.webp" alt=""></i></div>
+          <div class="mini-box"><i class="lid"></i><i class="crate"><span class="plate"><img src="assets/vistec_logo.svg" alt=""><img src="assets/brain_logo_v2.webp" alt=""></span></i></div>
         </div>
         <div class="info">
           <h2>Summon a robot</h2>

@@ -211,6 +211,18 @@
         background: rgba(255, 255, 255, 0.92);
         pointer-events: none;
       }
+      #logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #logo img {
+        height: 100%;
+      }
+      #logo img + img {
+        padding-left: 10px;
+        border-left: 1px solid rgba(0, 0, 0, 0.15);
+      }
       @media (max-width: 720px) {
         #logo {
           top: 64px;
@@ -346,11 +358,17 @@
         background: linear-gradient(180deg, #3a4757, #1b222b);
         box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06);
       }
-      .box .crate img {
-        width: 128px;
+      .box .crate .plate {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
         padding: 8px 10px;
         border-radius: 7px;
         background: #fff;
+      }
+      .box .crate img {
+        width: 112px;
       }
       .box.shake {
         animation: shake 0.55s ease-in-out;
@@ -506,10 +524,10 @@
         <button id="summon" type="button" disabled>Warming up&hellip;</button>
         <p id="pity"></p>
       </footer>
-      <img id="logo" src="assets/brain_logo_v2.webp" alt="BRAIN VISTEC">
+      <div id="logo"><img src="assets/brain_logo_v2.webp" alt="BRAIN"><img src="assets/vistec_logo.svg" alt="VISTEC"></div>
     </div>
     <div id="overlay" hidden>
-      <div class="box"><div class="lid"></div><div class="crate"><img src="assets/brain_logo_v2.webp" alt="BRAIN VISTEC"></div></div>
+      <div class="box"><div class="lid"></div><div class="crate"><span class="plate"><img src="assets/vistec_logo.svg" alt="VISTEC"><img src="assets/brain_logo_v2.webp" alt="BRAIN"></span></div></div>
     </div>
     <dialog id="dex">
       <div class="head">

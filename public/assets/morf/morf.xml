@@ -60,7 +60,7 @@
     <mesh name="MORF_BasicLocomotionLearning_tibia_vis5_vis_3" content_type="model/stl" file="MORF_BasicLocomotionLearning_tibia_vis5_vis_3.stl" />
     <mesh name="MORF_BasicLocomotionLearning_tibia_vis5_vis_4" content_type="model/stl" file="MORF_BasicLocomotionLearning_tibia_vis5_vis_4.stl" />
     <!-- The printed leg shells (coxa, femur): the web page's Body colour picker recolours this material -->
-    <material name="printed" rgba="0.3 0 0 1" />
+    <material name="printed" rgba="0 0 0 1" />
   </asset>
   <worldbody>
     <geom name="floor" size="0 0 0.05" type="plane" condim="3" rgba="0.2 0.3 0.4 1"/>

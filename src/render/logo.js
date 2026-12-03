@@ -1,30 +1,53 @@
 import * as THREE from 'three';
 
-// Lab logo: a corner badge on the page (index.html) and a sign in the scene.
-const LOGO_URL = 'assets/brain_logo_v2.webp';
+// Lab logos: a corner badge on the page (index.html) and a sign in the scene.
+const LOGO_URLS = ['assets/brain_logo_v2.webp', 'assets/vistec_logo.svg'];
 
-// The lab logo on a white sign standing on the floor behind the start
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = url;
+  });
+}
+
+// The BRAIN and VISTEC logos side by side on a white sign standing on the floor behind the start
 // position, facing the default camera, printed on both faces so it reads
 // correctly from either side. Visual only: physics never sees it, so robots
-// pass through it. Returns the group the sign appears in once the logo has
+// pass through it. Returns the group the sign appears in once the logos have
 // loaded.
 export function addLogoSign(scene, renderer) {
   const holder = new THREE.Group();
   scene.add(holder);
-  const WIDTH = 2.0; // metres (height follows the logo's shape: ~0.37 m)
-  const CENTER = [-0.2, 1.5]; // x, y of the sign's base
+  const WIDTH = 3.4; // metres (height follows the logos' shape: ~0.77 m)
+  const CENTER = [-0.9, 1.5]; // x, y of the sign's base (right end where the old 2 m BRAIN-only sign's was)
   const THICKNESS = 0.03;
-  const image = new Image();
-  image.onload = () => {
-    const pad = 0.08 * image.width;
+  Promise.all(LOGO_URLS.map(loadImage)).then((images) => {
+    // Lay the logos out at a common height (in units of that height), with a
+    // thin grey divider between them.
+    const pad = 0.22;
+    const gap = 0.3; // each side of the divider
+    const widths = images.map((im) => im.naturalWidth / im.naturalHeight);
+    const total = widths.reduce((a, b) => a + b, 0) + 2 * gap * (images.length - 1) + 2 * pad;
     const canvas = document.createElement('canvas');
-    canvas.width = 2048;
-    canvas.height = Math.round(canvas.width * (image.height + 2 * pad) / (image.width + 2 * pad));
-    const scale = canvas.width / (image.width + 2 * pad);
+    canvas.width = 4096;
+    const unit = canvas.width / total;
+    canvas.height = Math.round(unit * (1 + 2 * pad));
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, pad * scale, pad * scale, image.width * scale, image.height * scale);
+    let x = pad * unit;
+    images.forEach((im, i) => {
+      if (i > 0) {
+        x += gap * unit;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+        ctx.fillRect(x - unit * 0.01, pad * unit, unit * 0.02, unit);
+        x += gap * unit;
+      }
+      ctx.drawImage(im, x, pad * unit, widths[i] * unit, unit);
+      x += widths[i] * unit;
+    });
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -51,7 +74,6 @@ export function addLogoSign(scene, renderer) {
     sign.rotation.x = Math.PI / 2;
     sign.position.set(CENTER[0], CENTER[1], height / 2);
     holder.add(sign);
-  };
-  image.src = LOGO_URL;
+  }).catch(() => {}); // no sign if a logo fails to load
   return holder;
 }

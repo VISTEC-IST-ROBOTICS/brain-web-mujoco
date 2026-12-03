@@ -50,6 +50,18 @@
         background: rgba(255, 255, 255, 0.92);
         pointer-events: none;
       }
+      #logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #logo img {
+        height: 100%;
+      }
+      #logo img + img {
+        padding-left: 10px;
+        border-left: 1px solid rgba(0, 0, 0, 0.15);
+      }
       .touch #logo {
         bottom: auto;
         top: 12px;
@@ -176,12 +188,22 @@
         margin-right: auto;
       }
       #landing .logo {
-        display: block;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: fit-content;
         height: 44px;
         margin-bottom: 18px;
         padding: 8px 12px;
         border-radius: 8px;
         background: #fff;
+      }
+      #landing .logo img {
+        height: 100%;
+      }
+      #landing .logo img + img {
+        padding-left: 12px;
+        border-left: 1px solid rgba(0, 0, 0, 0.15);
       }
       #landing h1 {
         margin: 0 0 6px;
@@ -263,11 +285,17 @@
         border-radius: 0 0 7px 7px;
         background: linear-gradient(180deg, #3a4757, #1b222b);
       }
-      .mini-box img {
-        width: 76px;
+      .mini-box .plate {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
         padding: 5px 6px;
         border-radius: 5px;
         background: #fff;
+      }
+      .mini-box img {
+        width: 64px;
       }
       #landing .notice {
         margin-bottom: 20px;
@@ -636,7 +664,7 @@
   <body>
     <div id="app">
       <div id="hud">Loading&hellip;</div>
-      <img id="logo" src="assets/brain_logo_v2.webp" alt="BRAIN VISTEC">
+      <div id="logo"><img src="assets/brain_logo_v2.webp" alt="BRAIN"><img src="assets/vistec_logo.svg" alt="VISTEC"></div>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>
