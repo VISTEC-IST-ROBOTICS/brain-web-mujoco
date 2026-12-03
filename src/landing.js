@@ -1,6 +1,8 @@
 // Robot menu shown when the page is opened without a (known) ?robot=. Each
 // card links to ?robot=<name>, so every robot keeps its own shareable URL.
-// Below the robots, a section with a card for the robot summon page.
+// Above the robots, a full-width card for the robot zoo page (all of them
+// walking around one pen on their own); below them, one for the robot
+// summon page.
 
 // robots: [{ name, title, description, thumbnail, controllable, watchable }]
 export function showLanding(robots, requested) {
@@ -14,6 +16,19 @@ export function showLanding(robots, requested) {
       <p>Pick a robot and observe them right here in your browser.</p>
     </header>
     ${requested ? `<p class="notice">There's no robot called “${escapeHtml(requested)}”. Pick one below.</p>` : ''}
+    ${robots.length ? `<section class="zoo">
+      <a class="card zoo-card" href="zoo.html">
+        <div class="art"><img src="assets/thumbs/zoo.gif" alt="The robots walking around the zoo's pen"></div>
+        <div class="info">
+          <span class="kicker">Robot Zoo</span>
+          <h2>See them all together</h2>
+          <p>All our robots out together in one pen, walking around on their own. Each is simulated live
+            and run by its own controller. Look around, and click any robot to drive it yourself.</p>
+          <span class="go">Go to the zoo &rarr;</span>
+        </div>
+      </a>
+    </section>
+    <h2 class="section-title robots-title">Robots</h2>` : ''}
     ${robots.length
     // Robots you can drive first, then ones that run on their own.
     ? `<ul class="cards">${[...robots].sort((a, b) => b.controllable - a.controllable).map(card).join('')}</ul>`

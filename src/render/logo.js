@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 
-// Lab logos: a corner badge on the page (index.html) and a sign in the scene.
-const LOGO_URLS = ['assets/brain_logo_v2.webp', 'assets/vistec_logo.svg'];
+// Lab logos: a corner badge on the page (index.html) and a sign in the scene
+// (also painted on the zoo's floor, src/zoo/zoo.js).
+export const LOGO_URLS = ['assets/brain_logo_v2.webp', 'assets/vistec_logo.svg'];
 
-function loadImage(url) {
+export function loadImage(url) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
@@ -18,10 +19,16 @@ function loadImage(url) {
 // pass through it. Returns the group the sign appears in once the logos have
 // loaded.
 export function addLogoSign(scene, renderer) {
-  const holder = new THREE.Group();
+  const holder = buildLogoSign(renderer, 3.4); // m wide (height follows the logos' shape: ~0.77 m)
+  holder.position.set(-0.9, 1.5, 0); // the sign's base (right end where the old 2 m BRAIN-only sign's was)
   scene.add(holder);
-  const WIDTH = 3.4; // metres (height follows the logos' shape: ~0.77 m)
-  const CENTER = [-0.9, 1.5]; // x, y of the sign's base (right end where the old 2 m BRAIN-only sign's was)
+  return holder;
+}
+
+// The sign on its own: WIDTH m wide, its bottom edge's middle at the group's
+// origin, facing -y. onLoad(height) runs once the logos are on it.
+export function buildLogoSign(renderer, WIDTH, onLoad = () => {}) {
+  const holder = new THREE.Group();
   const THICKNESS = 0.03;
   Promise.all(LOGO_URLS.map(loadImage)).then((images) => {
     // Lay the logos out at a common height (in units of that height), with a
@@ -72,8 +79,9 @@ export function addLogoSign(scene, renderer) {
       sign.add(face);
     }
     sign.rotation.x = Math.PI / 2;
-    sign.position.set(CENTER[0], CENTER[1], height / 2);
+    sign.position.set(0, 0, height / 2);
     holder.add(sign);
+    onLoad(height);
   }).catch(() => {}); // no sign if a logo fails to load
   return holder;
 }

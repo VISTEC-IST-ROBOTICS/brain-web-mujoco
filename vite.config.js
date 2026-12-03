@@ -2,10 +2,11 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   base: './',
-  // Two pages: the simulator (index.html) and the robot summon (summon.html).
+  // Three pages: the simulator (index.html), the robot summon (summon.html)
+  // and the robot zoo (zoo.html).
   build: {
     rollupOptions: {
-      input: { main: 'index.html', summon: 'summon.html' },
+      input: { main: 'index.html', summon: 'summon.html', zoo: 'zoo.html' },
     },
   },
   // The mujoco wasm glue resolves its .wasm binary via `new URL(..., import.meta.url)`;

@@ -23,7 +23,7 @@ robot menu.
   logo. It's named after the pull, such as `prism-red-mirror.png`. On phones
   the share sheet opens instead (where the browser can share files), so it
   can go straight to Photos or a chat.
-- **Robodex** (top right, with your count, such as 12/48) lists every robot
+- **Robodex** (top right, with your count, such as 12/64) lists every robot
   and variant. Ones you haven't caught show as "?" with their tier's border.
   Click a caught one to put it back on the pedestal.
 
@@ -43,7 +43,8 @@ odds below, then one of that tier's variants (all equally likely).
 or Legendary, in the same 10 : 2 ratio as the normal odds. The line under the
 Summon button counts down to it.
 
-With 3 robots and 16 variants each, the full Robodex is 48.
+With 4 robots and 16 variants each, the full Robodex is 64. It grows by 16
+with each robot added to the menu.
 
 ## Where progress is kept
 

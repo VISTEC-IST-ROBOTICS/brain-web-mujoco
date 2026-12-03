@@ -20,10 +20,11 @@ import math
 
 import numpy as np
 
-TITLE = "MILLIS 8-Segment"
+TITLE = "MILLIS"
 USER_CONTROL = True  # driven with the keyboard / gamepad / touch joystick
 WATCH_INPUT = {"left_y": 1.5}  # Watch mode: walks straight ahead on its own
 SPEED_RANGE = (0.25, 2.0)  # scales the CPG rate
+DRIVE_SPEED = 2.0  # obs.speed when driven (and in the zoo): twice the CPG rate, ~0.06 m/s
 DESCRIPTION = "Eight-segment millipede robot walking a CPG-driven wave gait."
 THUMBNAIL = "assets/thumbs/millis8seg.png"
 MODEL = "assets/millis8seg/millis8seg.xml"  # relative to public/

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Robot Zoo</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #151b22;
+        color: #eee;
+        overflow: hidden;
+        font-family: system-ui, sans-serif;
+      }
+      #app {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px 4px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: clamp(16px, 4vw, 24px);
+        white-space: nowrap;
+      }
+      .intro {
+        margin: 0;
+        padding: 0 16px 8px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: #aab4c0;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 14px;
+        border-radius: 16px;
+        border: 1px solid rgba(127, 208, 255, 0.5);
+        background: rgba(127, 208, 255, 0.12);
+        color: #7fd0ff;
+        font: 600 14px system-ui, sans-serif;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .zoo-music {
+        margin-left: auto;
+      }
+      @media (max-width: 480px) {
+        .zoo-music .label {
+          display: none; /* just the note */
+        }
+      }
+      /* off: dimmed and struck through */
+      .zoo-music[aria-pressed='false'] {
+        opacity: 0.6;
+        text-decoration: line-through;
+      }
+      .pill:hover,
+      .pill:focus-visible {
+        background: rgba(127, 208, 255, 0.28);
+        outline: none;
+      }
+      /* The pen (src/zoo/zoo.js draws into it) */
+      .zoo-stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .zoo-stage canvas {
+        position: absolute;
+        inset: 0;
+        cursor: grab;
+      }
+      .zoo-status {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        margin: 0;
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.45);
+        color: #cfd6de;
+        font-size: 13px;
+        text-align: center;
+      }
+      .zoo-status[hidden] {
+        display: none;
+      }
+      /* A name tag over each robot, linking to its page */
+      .zoo-labels {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .zoo-labels a {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 2px 9px;
+        border-radius: 10px;
+        background: rgba(11, 34, 48, 0.8);
+        box-shadow: inset 0 0 0 1px rgba(127, 208, 255, 0.5);
+        color: #7fd0ff;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-decoration: none;
+        pointer-events: auto;
+        will-change: transform;
+      }
+      .zoo-labels a:hover,
+      .zoo-labels a:focus-visible {
+        background: #7fd0ff;
+        color: #0b2230;
+        outline: none;
+      }
+      .zoo-labels a.resting::after {
+        content: ' · resting';
+        font-weight: 400;
+        opacity: 0.7;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <a class="pill" href="./">&larr; Robots</a>
+        <h1>Robot Zoo</h1>
+        <button class="pill zoo-music" type="button" aria-pressed="false" aria-label="Music">&#x266A;<span class="label">&nbsp;Music</span></button>
+        <button class="pill zoo-reset" type="button" title="Put every robot back at its starting spot">&#x21BA; Reset</button>
+      </header>
+      <p class="intro">Our robots, out together and walking on their own: each one is
+        simulated live in MuJoCo and run by its own Python controller. Drag to look around; click a name tag to
+        drive that robot.</p>
+      <div class="zoo-stage"><p class="zoo-status" role="status">Waking up the robots&hellip;</p></div>
+    </div>
+    <script type="module" src="/src/zoo/main.js"></script>
+  </body>
+</html>

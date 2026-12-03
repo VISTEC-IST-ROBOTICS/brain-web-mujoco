@@ -47,6 +47,7 @@ export const pythonRobotCards = pythonRobotNames.map((name) => {
     summonPose: json('SUMMON_POSE'), // and its pose there: { joint name: value } over its start pose
     controllable: flag('USER_CONTROL'),
     watchable: flag('USER_CONTROL') && defined('WATCH_INPUT'),
+    watchInput: json('WATCH_INPUT'), // Watch mode's stick values, e.g. { left_y: 1 }
     hidden: flag('HIDDEN'), // work in progress: left out of the menu, ?robot=<name> still opens it
   };
 });
@@ -76,9 +77,17 @@ export async function availableRobotCards() {
 // bytes that arrive). Update them with PYODIDE_URL.
 const PYODIDE_FILE_SIZES = { 'pyodide.asm.wasm': 9598218, 'python_stdlib.zip': 2545637, 'pyodide-lock.json': 119077 };
 
-// onProgress(fraction): Pyodide's downloads, byte by byte (up to 70%), then
-// its start-up (85%) and the robot's packages (95%).
-export async function loadPythonRobot(name, onProgress = () => {}) {
+// One Python runtime per page, shared by every robot loaded on it (the robot
+// menu's zoo runs several at once). onProgress(fraction): Pyodide's
+// downloads, byte by byte (up to 70%), then its start-up (85%); reported to
+// the first caller only.
+let pyodide = null;
+function getPyodide(onProgress) {
+  pyodide ??= startPyodide(onProgress);
+  return pyodide;
+}
+
+async function startPyodide(onProgress) {
   const received = {};
   const expected = Object.values(PYODIDE_FILE_SIZES).reduce((a, b) => a + b, 0);
   const stopWatching = onDownload((url) => url.startsWith(PYODIDE_URL), (url, bytes) => {
@@ -87,37 +96,51 @@ export async function loadPythonRobot(name, onProgress = () => {}) {
     received[file] = Math.min(bytes, PYODIDE_FILE_SIZES[file]);
     onProgress(0.7 * Object.values(received).reduce((a, b) => a + b, 0) / expected);
   });
-  const { loadPyodide } = await import(/* @vite-ignore */ `${PYODIDE_URL}pyodide.mjs`);
-  const py = await loadPyodide({ indexURL: PYODIDE_URL });
-  stopWatching();
+  try {
+    const { loadPyodide } = await import(/* @vite-ignore */ `${PYODIDE_URL}pyodide.mjs`);
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    py.FS.mkdirTree('/robot/robots');
+    py.FS.writeFile('/robot/simbot.py', simbotSource);
+    for (const [file, src] of Object.entries(sources)) py.FS.writeFile(`/robot/robots/${file}.py`, src);
+    py.runPython(`
+import importlib, json, sys
+sys.path.insert(0, "/robot")
+
+def robot_meta(name):
+    robot_module = importlib.import_module("robots." + name)
+    return json.dumps({
+        "model": robot_module.MODEL,
+        "camera": getattr(robot_module, "CAMERA", None),
+        "help": getattr(robot_module, "HELP", ""),
+        "buttons": getattr(robot_module, "BUTTONS", []),
+        "visuals": getattr(robot_module, "VISUALS", None),
+        "body_color": getattr(robot_module, "BODY_COLOR", None),
+        "controllable": bool(getattr(robot_module, "USER_CONTROL", False)),
+        "watchable": bool(getattr(robot_module, "USER_CONTROL", False) and getattr(robot_module, "WATCH_INPUT", None)),
+        "speed_range": list(robot_module.SPEED_RANGE) if hasattr(robot_module, "SPEED_RANGE") else None,
+        "drive_speed": float(getattr(robot_module, "DRIVE_SPEED", 1.0)),
+    })
+`);
+    return py;
+  } finally {
+    stopWatching();
+  }
+}
+
+// onProgress(fraction): Python's start-up (up to 85%, see startPyodide), then
+// the robot's packages (95%). onError(err): a Python error in the running
+// controller (default: shown over the scene).
+export async function loadPythonRobot(name, onProgress = () => {}, { onError = showError } = {}) {
+  const py = await getPyodide(onProgress);
   onProgress(0.85);
 
-  py.FS.mkdirTree('/robot/robots');
-  py.FS.writeFile('/robot/simbot.py', simbotSource);
-  for (const [file, src] of Object.entries(sources)) py.FS.writeFile(`/robot/robots/${file}.py`, src);
   // Fetch packages (numpy etc.) the robot and its helpers import.
   const imported = [name, ...Object.keys(sources).filter((n) => n.startsWith('_'))];
   await py.loadPackagesFromImports(imported.map((n) => sources[n]).join('\n'));
   onProgress(0.95);
 
-  const meta = JSON.parse(py.runPython(`
-import importlib, json, sys
-sys.path.insert(0, "/robot")
-robot_module = importlib.import_module("robots.${name}")
-json.dumps({
-    "model": robot_module.MODEL,
-    "camera": getattr(robot_module, "CAMERA", None),
-    "help": getattr(robot_module, "HELP", ""),
-    "buttons": getattr(robot_module, "BUTTONS", []),
-    "visuals": getattr(robot_module, "VISUALS", None),
-    "body_color": getattr(robot_module, "BODY_COLOR", None),
-    "controllable": bool(getattr(robot_module, "USER_CONTROL", False)),
-    "watchable": bool(getattr(robot_module, "USER_CONTROL", False) and getattr(robot_module, "WATCH_INPUT", None)),
-    "speed_range": list(robot_module.SPEED_RANGE) if hasattr(robot_module, "SPEED_RANGE") else None,
-    "drive_speed": float(getattr(robot_module, "DRIVE_SPEED", 1.0)),
-})
-`));
-  const module = py.globals.get('robot_module');
+  const meta = JSON.parse(py.globals.get('robot_meta')(name));
+  const module = py.pyimport(`robots.${name}`);
   const Runner = py.pyimport('simbot').Runner;
 
   return {
@@ -155,7 +178,7 @@ json.dumps({
           ctrl.destroy();
         } catch (err) {
           failed = true;
-          showError(err);
+          onError(err);
         }
       };
 

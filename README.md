@@ -9,29 +9,62 @@ browser with [Pyodide](https://pyodide.org), and the same file runs on the
 desktop with native MuJoCo for debugging. Adding a robot needs no
 JavaScript: **one MJCF model plus one Python file**.
 
+Besides a page per robot, the site has two pages for all the robots at
+once: the **Robot Zoo**, where they walk around one pen together, and
+**Robot Summon**, where you open boxes to collect them in colour variants.
+
 ![The robot menu](docs/images/menu.jpg)
+
+| Robot Zoo | Robot Summon |
+| --- | --- |
+| ![The robots walking around the Robot Zoo](docs/images/zoo.gif) | ![Four Legendary robots summoned at once](docs/images/summon.gif) |
+| Every robot walking around one pen on its own ([more](#robot-zoo)) | Open boxes to collect the robots in colour variants ([more](#robot-summon)) |
 
 ## Robots
 
-| Gecko | MORF | Red Mirror |
-| --- | --- | --- |
-| ![Gecko walking in the web page](docs/images/gecko.jpg) | ![MORF walking in the web page](docs/images/morf.jpg) | ![Red Mirror walking in the web page](docs/images/red_mirror.jpg) |
+| Gecko | MORF | Red Mirror | MILLIS |
+| --- | --- | --- | --- |
+| ![Gecko walking in the web page](docs/images/gecko.jpg) | ![MORF walking in the web page](docs/images/morf.jpg) | ![Red Mirror walking in the web page](docs/images/red_mirror.jpg) | ![MILLIS on its menu card](public/assets/thumbs/millis8seg.png) |
 
 | Robot | Link | Brought in from |
 | --- | --- | --- |
 | Gecko, a quadruped with a bending spine | `?robot=gecko` | Isaac Sim USD |
 | MORF hexapod | `?robot=morf` | CoppeliaSim scene |
 | Red Mirror, a stick-insect hexapod | `?robot=red_mirror` | CoppeliaSim scene |
+| MILLIS, an eight-segment millipede | `?robot=millis8seg` | The MILLIS project (model and ROS 2 controller) |
 | Unitree B1 quadruped (hidden, work in progress) | `?robot=b1` | URDF |
 
 Each can be driven with the keyboard, a gamepad or a touch joystick, or
 left to walk on its own in Watch mode.
+
+## Robot Zoo
+
+`zoo.html` (the **Robot Zoo** card on the menu) puts every robot in one
+fenced pen, walking around on its own. Each robot runs its full simulation
+and Python controller, as on its own page. A small "brain" stands in for
+the joystick: it walks the robot to random spots, rests now and then, and
+steers it around the others and away from the fence. You can orbit and
+zoom the view, put everyone back with **Reset**, and click a robot's name
+tag to open its page. New robots join the zoo automatically once they're on
+the menu. The zoo also runs on phones, with a lighter rendering mode.
+See [docs/zoo.md](docs/zoo.md).
+
+## Robot Summon
+
+`summon.html` (the **Robot Summon** card) is a gacha-style collection game:
+open a box to get a random robot in one of 16 colour variants across four
+tiers, from Common to Legendary, with a pity counter. Catches fill the
+**Robodex**, saved in the browser. You can save a screenshot card of a
+catch, or **take it for a walk** to open it in the simulator in that colour
+(`?robot=<name>&variant=<id>`, a link you can share). See
+[docs/summon.md](docs/summon.md).
 
 ## Quick start
 
 ```sh
 npm install
 npm run dev                              # open http://localhost:5173 and pick a robot
+                                         # zoo: /zoo.html, summon: /summon.html
 
 uv sync                                  # once: Python deps from pyproject.toml (needs uv)
 uv run python python/run_local.py gecko         # the same robot in MuJoCo's desktop viewer
@@ -123,3 +156,4 @@ script and a troubleshooting table, is in
 | [docs/python-js-bridge.md](docs/python-js-bridge.md) | How Python controllers drive the JavaScript/WASM MuJoCo |
 | [docs/gecko.md](docs/gecko.md) | The Gecko model's conversion and gait |
 | [docs/summon.md](docs/summon.md) | The Robot Summon page: odds, Robodex, variant links, how it works |
+| [docs/zoo.md](docs/zoo.md) | The Robot Zoo page: every robot wandering one pen, and the brain that steers them |

@@ -16,6 +16,8 @@ index.html, src/          the web page
 summon.html, src/summon/  the robot summon (gacha) page: variants.js (colour variants,
                           rarity, collection), stage.js (robot on a turntable, no physics);
                           see summon.md
+zoo.html, src/zoo/        the robot zoo page: every robot walking around one pen,
+                          steered by a wander brain; see zoo.md
   robots/gecko.js         original JS gecko gait (not loaded; reference for tools/test_gecko.mjs)
 python/
   robots/<name>.py        one controller per robot; files starting with _ are helpers
