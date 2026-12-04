@@ -17,7 +17,10 @@ summon.html, src/summon/  the robot summon (gacha) page: variants.js (colour var
                           rarity, collection), stage.js (robot on a turntable, no physics);
                           see summon.md
 zoo.html, src/zoo/        the robot zoo page: every robot walking around one pen,
-                          steered by a wander brain; see zoo.md
+                          steered by a wander brain, with food (food.js) and emoji
+                          (moods.js); see zoo.md
+studio.html, src/studio/  dev-only page: the zoo's scene with posed robots, a QR card
+                          and full-size PNG export, for ads; see studio.md
   robots/gecko.js         original JS gecko gait (not loaded; reference for tools/test_gecko.mjs)
 python/
   robots/<name>.py        one controller per robot; files starting with _ are helpers
@@ -31,7 +34,6 @@ public/assets/thumbs/     menu card pictures
 tools/
   coppeliasim/            CoppeliaSim .ttt -> URDF -> MJCF pipeline (+ URDF viewer)
   usd_to_mjcf.py          Isaac USD -> MJCF (the gecko)
-  b1_to_mjcf.py           Unitree URDF -> MJCF (the B1)
   stl_to_msh.py           shrink STL meshes to MuJoCo's binary .msh
   test_gecko.mjs          headless check of the JS gecko gait
 my_robot/                 gecko sources: the USD and the original ROS joystick script

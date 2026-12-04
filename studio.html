@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Studio</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <!-- A dev-only page (not in vite.config.js's build): the Robot Zoo scene
+         with every robot, the camera and a floating QR card under your
+         control, for ad and poster images. Open /studio.html on `npm run dev`. -->
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #0e1318;
+        color: #dde3ea;
+        font: 13px system-ui, sans-serif;
+        overflow: hidden;
+      }
+      #studio {
+        display: grid;
+        grid-template-columns: 1fr 360px;
+        height: 100%;
+      }
+      .viewport {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        min-width: 0;
+        min-height: 0;
+      }
+      .zoo-stage {
+        position: relative;
+        overflow: hidden;
+        max-width: 100%;
+        max-height: 100%;
+        box-shadow: 0 0 0 1px #2a3542;
+      }
+      .zoo-stage canvas {
+        position: absolute;
+        inset: 0;
+        cursor: grab;
+      }
+      .zoo-status {
+        position: absolute;
+        inset: auto 0 12px;
+        margin: 0;
+        text-align: center;
+        color: #aab4c0;
+      }
+      .zoo-labels {
+        display: none;
+      }
+      aside {
+        overflow-y: auto;
+        background: #151b22;
+        border-left: 1px solid #2a3542;
+        padding: 10px 12px 40px;
+      }
+      h1 {
+        font-size: 16px;
+        margin: 4px 0 2px;
+      }
+      .hint {
+        color: #8995a3;
+        margin: 0 0 8px;
+        line-height: 1.4;
+      }
+      details {
+        border-top: 1px solid #2a3542;
+        padding: 6px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: #7fd0ff;
+        padding: 2px 0;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 92px 1fr 58px;
+        align-items: center;
+        gap: 6px;
+        margin: 3px 0;
+      }
+      .row label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #b9c3ce;
+      }
+      .row input[type='range'] {
+        width: 100%;
+      }
+      .row input[type='number'],
+      .row input[type='text'],
+      .row select {
+        width: 100%;
+        box-sizing: border-box;
+        background: #0e1318;
+        color: inherit;
+        border: 1px solid #2a3542;
+        border-radius: 4px;
+        padding: 2px 4px;
+        font: inherit;
+      }
+      .row.wide {
+        grid-template-columns: 92px 1fr;
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 6px 0;
+      }
+      button {
+        background: rgba(127, 208, 255, 0.12);
+        color: #7fd0ff;
+        border: 1px solid rgba(127, 208, 255, 0.5);
+        border-radius: 14px;
+        padding: 4px 12px;
+        font: 600 12px system-ui, sans-serif;
+        cursor: pointer;
+      }
+      button:hover {
+        background: rgba(127, 208, 255, 0.28);
+      }
+      button.on {
+        background: #7fd0ff;
+        color: #0e1318;
+      }
+      button.primary {
+        background: #7fd0ff;
+        color: #0e1318;
+        font-size: 13px;
+        padding: 6px 16px;
+      }
+      .joints {
+        margin-top: 4px;
+        padding-left: 6px;
+        border-left: 2px solid #2a3542;
+      }
+      .sub {
+        color: #8995a3;
+        margin: 6px 0 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="studio">
+      <div class="viewport">
+        <div class="zoo-stage"><p class="zoo-status" role="status">Loading the robots&hellip;</p></div>
+      </div>
+      <aside>
+        <h1>Studio</h1>
+        <p class="hint">Left-drag to orbit, right-drag to pan, scroll to zoom.
+          Settings are kept in this browser; <b>Save PNG</b> renders at full size.</p>
+        <div class="panel"></div>
+      </aside>
+    </div>
+    <script type="module" src="/src/studio/main.js"></script>
+  </body>
+</html>

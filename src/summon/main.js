@@ -8,7 +8,7 @@ import { saveScreenshot } from './screenshot.js';
 import { createStage, prepareRobot } from './stage.js';
 import { load, PITY, roll, TIERS, VARIANTS } from './variants.js';
 
-const EXCLUDED = ['b1']; // no controller yet
+const EXCLUDED = []; // robot names to leave out of the pool
 
 const $ = (sel) => document.querySelector(sel);
 const summonButton = $('#summon');

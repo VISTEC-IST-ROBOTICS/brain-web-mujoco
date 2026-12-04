@@ -9,7 +9,6 @@ for `public/assets/`. For the full process of adding a robot, see
 | [tools/converter/](../tools/converter/) | any of the below, in a web page | converting and checking a model without the command line |
 | [tools/coppeliasim/](../tools/coppeliasim/) | CoppeliaSim `.ttt` scene | MORF, Red Mirror |
 | [tools/usd_to_mjcf.py](../tools/usd_to_mjcf.py) | Isaac Sim USD | Gecko (see [gecko.md](gecko.md)) |
-| [tools/b1_to_mjcf.py](../tools/b1_to_mjcf.py) | Unitree URDF + COLLADA meshes | Unitree B1 |
 | [tools/stl_to_msh.py](../tools/stl_to_msh.py) | an MJCF using STL meshes | shrinking any model's meshes |
 
 ## The converter page
@@ -40,19 +39,6 @@ CoppeliaSim `.ttt` scene. The shell scripts run CoppeliaSim headless; set
 
 The step-by-step walkthrough, including the hand clean-up the generated MJCF
 needs, is [path A in adding-a-robot.md](adding-a-robot.md#path-a-from-a-coppeliasim-scene).
-
-## Unitree B1
-
-[tools/b1_to_mjcf.py](../tools/b1_to_mjcf.py) builds the B1 from Unitree's
-`b1_description` URDF ([unitree_ros](https://github.com/unitreerobotics/unitree_ros/tree/master/robots/b1_description),
-BSD-3-Clause). It keeps the URDF's bodies, joints, masses and inertias, but
-replaces the CAD meshes for physics with simple shapes (box trunk, capsule
-legs, sphere feet) and uses simplified CAD meshes for looks only. That's a
-good pattern for any heavy robot with detailed CAD.
-
-```sh
-uv run python tools/b1_to_mjcf.py path/to/b1.urdf path/to/meshes public/assets/b1
-```
 
 ## Smaller mesh files
 

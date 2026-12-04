@@ -17,23 +17,61 @@ top, across the whole column, which shows a short recording of the zoo
   scenery only: MuJoCo never sees it.
 - Every robot wears its own default colours: its `BODY_COLOR` (the Gecko's
   dark grey, its page's **Original**) or else its model's.
+- The page is the pen, full screen. **← Menu** (top left) goes back to the
+  robot menu, and the **Robot Zoo** title floats at the top centre.
 - The robots come in one at a time while the status line says who is next.
   Each one then wanders: it walks to a spot, sometimes stops for a rest (its
   name tag says **· resting**), and steers around the others and away from
   the fence.
-- Drag to look around; scroll or pinch to zoom.
-- **Reset** (top right) puts every robot back at its starting spot, for
-  example when they've bunched up.
+- **Food:** the spot a robot is walking to is marked by a piece of fruit
+  hovering over a ring on the grass. Every robot has a favourite fruit (🍎
+  🍊 🍇 🍋 🍐 🍑, the dot on its name tag is the fruit's colour). The fruit
+  pops up when the robot sets off and gets eaten when it arrives. If the
+  robot changes its mind, the fruit shrinks away.
+- **Emoji** over the robots show what they're up to:
+
+  | Emoji | When |
+  | --- | --- |
+  | 😍, 🍎❤️ | It eats its favourite fruit |
+  | 😋, 😌 | It eats any other fruit |
+  | 🤩, 😮, 😃 | It is given food |
+  | 👋 then 😊 | Two robots pass close by (each pair waves now and then) |
+  | 😤, 😠, 🙄 | A robot is in its way |
+  | 😅 | It backs off |
+  | 💤 | It is resting |
+  | 🏃, 🔍, 🤔 | It sets off again after a rest |
+  | 😵 | It has fallen over |
+
+- **Feeding:** click or tap the grass inside the pen to drop food there.
+  The picked fruit's fan walks over to eat it. With **Any** picked, the
+  nearest robot that isn't already on its way to food gets its favourite. A robot gives up
+  on food it hasn't reached after 45 s. Food dropped near the fence is moved
+  in a little, to where the robots can reach it.
+- **Controls** (top right) is a floating panel that folds away. It opens
+  by default on wider screens and stays folded on phones, and the page
+  remembers how you left it. It holds:
+  - **Food to drop:** which fruit a click drops, or **Any**.
+  - **Robots:** show or hide each robot. A hidden robot leaves the pen and
+    stops simulating, and the page remembers which robots are hidden.
+  - **♪ Music** and **Reset:** Reset puts every robot back at its starting
+    spot, for example when they've bunched up.
+  - **About the zoo:** a short description.
+- Drag to look around; scroll or pinch to zoom. A hint says so for a few
+  seconds once the robots are in.
+- On a phone held upright, a hint suggests turning it sideways for the full
+  view. It goes after 12 s, when you dismiss it, or when you turn the phone.
 - Click a robot's name tag to open its page and drive it yourself.
 - Soft background music plays from the first click, tap, drag or key press
-  (browsers don't allow sound before that). **♪ Music** (top right; just ♪
-  on phones) turns it off and on, and the page remembers the choice. It
-  pauses while the tab is hidden.
+  (browsers don't allow sound before that). **♪ Music** turns it off and
+  on, and the page remembers the choice. It pauses while the tab is hidden.
 
 ## How it works
 
 The code is in [src/zoo/](../src/zoo/): [main.js](../src/zoo/main.js) starts
-the page with the menu's robots, [zoo.js](../src/zoo/zoo.js) is the zoo.
+the page with the menu's robots and runs its hints and panel,
+[zoo.js](../src/zoo/zoo.js) is the zoo, [food.js](../src/zoo/food.js) draws
+the fruit at each robot's target, and [moods.js](../src/zoo/moods.js) pops
+up the emoji, read from the brains' state.
 Each robot is the same simulation as on its own page: its MJCF model in MuJoCo
 (`createSimulation` from [src/simulation.js](../src/simulation.js)) and its
 Python controller in Pyodide. All the controllers share one Pyodide runtime
@@ -70,7 +108,13 @@ controller reacts to it as usual. It:
    robots (scaled by their footprints), and back toward the middle when the
    robot, or a point one turning circle ahead of it, nears the fence.
 7. Gives way: with a robot right in front, it stops for 1.5–4 s, then backs
-   up for 2–3.5 s (not into the fence) and picks a new target.
+   up for 2–3.5 s (not into the fence) and picks a new target. A robot going
+   for food it was given keeps that target instead, and its look-ahead for
+   the fence stops at the food, so it can reach food near the fence.
+
+Dropping food (`feed()`) sets the robot's target to the spot and marks it
+`fed`, with the fruit's kind in `fedKind`. The food draws that fruit instead
+of the robot's favourite.
 
 The walking stick value is the robot's own Watch-mode input (`WATCH_INPUT`
 `left_y`, for example 0.5 for the Gecko), at its normal `DRIVE_SPEED`.
@@ -115,7 +159,10 @@ the browser keeps them, and the robot pages use the same files.
 The constants at the top of [src/zoo/zoo.js](../src/zoo/zoo.js) set the size of the
 pen (`PEN`, half-axes in m), how far out robots aim and turn back
 (`TARGET_REACH`, `TURN_BACK`, as fractions of the way to the fence) and how
-much room they keep between them (`KEEP_APART`). The page's layout and
+much room they keep between them (`KEEP_APART`). `FEED_REACH` is how far out
+dropped food can be, and `FED_PATIENCE` how long a robot keeps going for it.
+The fruits are `FRUITS` in [food.js](../src/zoo/food.js), and robot number i's
+favourite is `FRUITS[i]`. The page's layout and
 styles are in [zoo.html](../zoo.html). The music's tempo, chords, scale
 and volume are constants at the top of [src/zoo/music.js](../src/zoo/music.js).
 
@@ -125,7 +172,7 @@ A new robot joins the zoo by itself once it is on the menu. Hidden robots
 ### Re-recording the GIF
 
 When robots are added or change, record the zoo again: open `zoo.html` in a
-960 x 600 window with the header and name tags hidden, record about 30 s of
+960 x 600 window with the title, the Controls panel and the name tags hidden, record about 30 s of
 screen (for example with Playwright's `recordVideo`), and convert a 10 s
 stretch with ffmpeg, the whole pen and the signboard behind it:
 

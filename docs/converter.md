@@ -216,7 +216,7 @@ What saving the parts does to the model file:
 
 - The chosen geoms get `material="printed"`, and their own `rgba` is removed,
   since in MuJoCo a geom's `rgba` wins over its material. Where a `<default>`
-  class gives them an `rgba` (as B1's `visual` class does), they get
+  class gives them an `rgba`, they get
   `rgba="0.5 0.5 0.5 1"`, MuJoCo's default, which lets the material through.
 - Parts that are no longer chosen lose `material="printed"` and keep the
   colour they had, as an `rgba`.
@@ -275,8 +275,6 @@ A model that no robot file uses yet can only be downloaded (**Download
   articulation with Z-axis revolute joints. Its MJCF holds collision hulls
   only; the full visual meshes go to `<name>_visual.glb`, which the page
   doesn't draw.
-- **The Unitree B1 converter** (`b1_to_mjcf.py`) isn't on the page because
-  it is specific to the B1. Run it from the command line.
 - **No embedded scripts found** in the log means `extract_scripts.sh` found
   nothing to dump in the scene. This happens with
   `MORF_BasicLocomotionLearning.ttt`.

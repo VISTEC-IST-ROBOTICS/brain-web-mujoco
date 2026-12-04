@@ -1,8 +1,7 @@
 // Robot menu shown when the page is opened without a (known) ?robot=. Each
 // card links to ?robot=<name>, so every robot keeps its own shareable URL.
 // Above the robots, a full-width card for the robot zoo page (all of them
-// walking around one pen on their own); below them, one for the robot
-// summon page.
+// walking around one pen on their own), then one for the robot summon page.
 
 // robots: [{ name, title, description, thumbnail, controllable, watchable }]
 export function showLanding(robots, requested) {
@@ -27,12 +26,7 @@ export function showLanding(robots, requested) {
           <span class="go">Go to the zoo &rarr;</span>
         </div>
       </a>
-    </section>
-    <h2 class="section-title robots-title">Robots</h2>` : ''}
-    ${robots.length
-    // Robots you can drive first, then ones that run on their own.
-    ? `<ul class="cards">${[...robots].sort((a, b) => b.controllable - a.controllable).map(card).join('')}</ul>`
-    : '<p class="notice">No robots are available yet: add one in python/robots/ (see python/README.md).</p>'}
+    </section>` : ''}
     <section class="summon">
       <h2 class="section-title">Robot Summon</h2>
       <a class="card summon-card" href="summon.html">
@@ -46,7 +40,12 @@ export function showLanding(robots, requested) {
           <span class="go">Summon &rarr;</span>
         </div>
       </a>
-    </section>`;
+    </section>
+    ${robots.length ? '<h2 class="section-title robots-title">Robots</h2>' : ''}
+    ${robots.length
+    // Robots you can drive first, then ones that run on their own.
+    ? `<ul class="cards">${[...robots].sort((a, b) => b.controllable - a.controllable).map(card).join('')}</ul>`
+    : '<p class="notice">No robots are available yet: add one in python/robots/ (see python/README.md).</p>'}`;
   document.getElementById('app').appendChild(root);
 }
 

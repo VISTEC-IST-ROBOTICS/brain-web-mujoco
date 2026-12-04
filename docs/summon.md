@@ -124,8 +124,8 @@ MORF and 0.55 s for Red Mirror on a desktop CPU.
   The Robodex grows with the list. Its hint text says "16 colours", so update
   that in [summon.html](../summon.html) if the count changes.
 - **Which robots:** every robot on the robot menu is in the pool, except the
-  names in `EXCLUDED` in [main.js](../src/summon/main.js) (currently `b1`,
-  which has no controller yet). Robots with `HIDDEN = True` are left out too.
+  names in `EXCLUDED` in [main.js](../src/summon/main.js) (currently none).
+  Robots with `HIDDEN = True` are left out too.
 
 ## Adding a robot to the pool
 

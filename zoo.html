@@ -20,23 +20,158 @@
         flex-direction: column;
         height: 100%;
       }
-      header {
+      /* Floating over the sky: the way back to the menu (top left) and the
+         title (top centre) */
+      .zoo-menu,
+      .zoo-title {
+        position: absolute;
+        top: calc(10px + env(safe-area-inset-top));
+        z-index: 2;
         display: flex;
         align-items: center;
-        gap: 12px;
-        padding: 12px 16px 4px;
+        height: 36px;
+        box-sizing: border-box;
+        border-radius: 18px;
+        background: rgba(13, 24, 33, 0.86);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(127, 208, 255, 0.3);
+        backdrop-filter: blur(6px);
       }
-      header h1 {
+      .zoo-menu {
+        left: calc(10px + env(safe-area-inset-left));
+        gap: 6px;
+        padding: 0 14px 0 12px;
+        color: #7fd0ff;
+        font: 700 13px system-ui, sans-serif;
+        text-decoration: none;
+      }
+      .zoo-menu:hover,
+      .zoo-menu:focus-visible {
+        background: rgba(30, 70, 95, 0.95);
+        outline: none;
+      }
+      .zoo-title {
+        left: 50%;
+        transform: translateX(-50%);
         margin: 0;
-        font-size: clamp(16px, 4vw, 24px);
+        padding: 0 16px;
+        color: #eef3f7;
+        font-size: 15px;
         white-space: nowrap;
+        pointer-events: none;
       }
-      .intro {
+      /* Phones held upright: a suggestion to turn sideways for the whole
+         pen (src/zoo/main.js shows it; gone in landscape) */
+      .zoo-rotate {
+        position: absolute;
+        top: calc(56px + env(safe-area-inset-top));
+        left: 50%;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: max-content;
+        max-width: calc(100% - 20px);
+        box-sizing: border-box;
         margin: 0;
-        padding: 0 16px 8px;
+        padding: 6px 6px 6px 12px;
+        border-radius: 18px;
+        background: rgba(13, 24, 33, 0.86);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(127, 208, 255, 0.3);
+        backdrop-filter: blur(6px);
+        color: #dde3ea;
         font-size: 13px;
-        line-height: 1.45;
+        transform: translate(-50%, -6px);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.4s, transform 0.4s, visibility 0.4s;
+      }
+      .zoo-rotate.show {
+        transform: translate(-50%, 0);
+        opacity: 1;
+        visibility: visible;
+      }
+      .zoo-rotate .phone {
+        display: inline-block;
+        width: 11px;
+        height: 18px;
+        flex: none;
+        border: 2px solid #7fd0ff;
+        border-radius: 3px;
+        animation: zoo-tilt 2.4s ease-in-out infinite;
+      }
+      @keyframes zoo-tilt {
+        0%, 25% { transform: rotate(0deg); }
+        50%, 85% { transform: rotate(-90deg); }
+        100% { transform: rotate(0deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .zoo-rotate .phone {
+          animation: none;
+          transform: rotate(-90deg);
+        }
+      }
+      .zoo-rotate button {
+        width: 24px;
+        height: 24px;
+        flex: none;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(127, 208, 255, 0.15);
+        color: #7fd0ff;
+        font-size: 15px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      @media (orientation: landscape) {
+        .zoo-rotate {
+          display: none;
+        }
+      }
+      /* A first hint, once the robots are in (src/zoo/main.js) */
+      .zoo-hint {
+        position: absolute;
+        left: 50%;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        z-index: 2;
+        margin: 0;
+        padding: 7px 14px;
+        border-radius: 16px;
+        background: rgba(13, 24, 33, 0.86);
+        color: #dde3ea;
+        font-size: 13px;
+        white-space: nowrap;
+        pointer-events: none;
+        transform: translate(-50%, 0);
+        opacity: 0;
+        transition: opacity 0.5s, transform 0.5s;
+      }
+      .zoo-hint.show {
+        opacity: 1;
+        transform: translate(-50%, -6px);
+      }
+      .zoo-about summary {
+        cursor: pointer;
+        list-style: none;
+      }
+      .zoo-about summary::-webkit-details-marker {
+        display: none;
+      }
+      .zoo-about summary::after {
+        content: ' \25B8'; /* ▸, turning down when open */
+      }
+      .zoo-about[open] summary::after {
+        content: ' \25BE';
+      }
+      .zoo-about summary:hover,
+      .zoo-about summary:focus-visible {
+        color: #7fd0ff;
+        outline: none;
+      }
+      .zoo-about p {
+        margin: 6px 0 0;
         color: #aab4c0;
+        line-height: 1.45;
       }
       .pill {
         display: inline-flex;
@@ -49,19 +184,6 @@
         font: 600 14px system-ui, sans-serif;
         text-decoration: none;
         cursor: pointer;
-      }
-      .zoo-music {
-        margin-left: auto;
-      }
-      @media (max-width: 480px) {
-        .zoo-music .label {
-          display: none; /* just the note */
-        }
-      }
-      /* off: dimmed and struck through */
-      .zoo-music[aria-pressed='false'] {
-        opacity: 0.6;
-        text-decoration: line-through;
       }
       .pill:hover,
       .pill:focus-visible {
@@ -125,6 +247,170 @@
         color: #0b2230;
         outline: none;
       }
+      /* The robot's fruit (src/zoo/food.js), in its colour */
+      .zoo-labels a::before {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 5px;
+        border-radius: 50%;
+        background: var(--food, transparent);
+        vertical-align: 0;
+      }
+      /* Emoji over the robots (src/zoo/moods.js) */
+      .zoo-bubble {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: none;
+        pointer-events: none;
+        will-change: transform;
+      }
+      .zoo-bubble.show {
+        display: block;
+      }
+      .zoo-bubble > span {
+        display: block;
+        padding: 1px 7px 2px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        font-size: 20px;
+        line-height: 1.25;
+        white-space: nowrap;
+        transform-origin: 50% 100%;
+      }
+      .zoo-labels > [hidden] {
+        display: none !important;
+      }
+      /* The controls: a floating panel over the pen (food picker, robots'
+         show/hide toggles, music and reset), folded away by its title */
+      .zoo-controls {
+        position: absolute;
+        top: calc(10px + env(safe-area-inset-top));
+        right: calc(10px + env(safe-area-inset-right));
+        z-index: 2;
+        width: 296px;
+        max-width: calc(100% - 20px);
+        max-height: calc(100% - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        overflow-y: auto;
+        box-sizing: border-box;
+        border-radius: 14px;
+        background: rgba(13, 24, 33, 0.86);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(127, 208, 255, 0.3);
+        backdrop-filter: blur(6px);
+        color: #dde3ea;
+        font: 12px system-ui, sans-serif;
+      }
+      .zoo-controls:not([open]) {
+        width: auto;
+      }
+      .zoo-controls > summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        box-sizing: border-box;
+        padding: 0 14px;
+        list-style: none;
+        cursor: pointer;
+        color: #7fd0ff;
+        font-weight: 700;
+        font-size: 13px;
+        user-select: none;
+      }
+      .zoo-controls > summary::-webkit-details-marker {
+        display: none;
+      }
+      .zoo-controls > summary::after {
+        content: '';
+        width: 7px;
+        height: 7px;
+        margin-left: auto;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: translateY(-2px) rotate(45deg); /* a chevron: down when folded */
+        transition: transform 0.15s;
+      }
+      .zoo-controls[open] > summary::after {
+        transform: translateY(2px) rotate(-135deg);
+      }
+      .zoo-controls > summary:hover,
+      .zoo-controls > summary:focus-visible {
+        color: #bfe8ff;
+        outline: none;
+      }
+      .zoo-controls .group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 5px;
+        padding: 8px 12px;
+        border-top: 1px solid rgba(127, 208, 255, 0.15);
+      }
+      .zoo-controls .group-label {
+        flex-basis: 100%;
+        color: #8995a3;
+        font: 600 10px system-ui, sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .zoo-controls button {
+        display: inline-flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 14px;
+        border: 1px solid rgba(127, 208, 255, 0.5);
+        background: rgba(127, 208, 255, 0.1);
+        color: #7fd0ff;
+        font: 600 12px system-ui, sans-serif;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .zoo-controls button:hover,
+      .zoo-controls button:focus-visible {
+        background: rgba(127, 208, 255, 0.28);
+        outline: none;
+      }
+      /* Food: the picked fruit is filled in */
+      .zoo-food button:not(:first-of-type) {
+        min-width: 30px;
+        justify-content: center;
+        padding: 0 3px;
+        font-size: 17px;
+      }
+      .zoo-food button[aria-pressed='false'] {
+        border-color: transparent;
+        background: transparent;
+      }
+      .zoo-food button[aria-pressed='false']:hover {
+        background: rgba(127, 208, 255, 0.2);
+      }
+      .zoo-food button[aria-pressed='true'] {
+        background: rgba(127, 208, 255, 0.3);
+        border-color: #7fd0ff;
+      }
+      /* Robots: a dot in the robot's fruit colour */
+      .zoo-roster button::before {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: var(--food, #7fd0ff);
+      }
+      /* Off (a hidden robot, music off): dimmed and struck through */
+      .zoo-controls button[aria-pressed='false']:not(.zoo-food button) {
+        opacity: 0.55;
+        text-decoration: line-through;
+      }
+      .zoo-roster button[aria-pressed='false']::before {
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px var(--food, #7fd0ff);
+      }
       .zoo-labels a.resting::after {
         content: ' · resting';
         font-weight: 400;
@@ -134,16 +420,32 @@
   </head>
   <body>
     <div id="app">
-      <header>
-        <a class="pill" href="./">&larr; Robots</a>
-        <h1>Robot Zoo</h1>
-        <button class="pill zoo-music" type="button" aria-pressed="false" aria-label="Music">&#x266A;<span class="label">&nbsp;Music</span></button>
-        <button class="pill zoo-reset" type="button" title="Put every robot back at its starting spot">&#x21BA; Reset</button>
-      </header>
-      <p class="intro">Our robots, out together and walking on their own: each one is
-        simulated live in MuJoCo and run by its own Python controller. Drag to look around; click a name tag to
-        drive that robot.</p>
-      <div class="zoo-stage"><p class="zoo-status" role="status">Waking up the robots&hellip;</p></div>
+      <div class="zoo-stage">
+        <a class="zoo-menu" href="./" title="Back to the robot menu">&larr; Menu</a>
+        <h1 class="zoo-title">Robot Zoo</h1>
+        <p class="zoo-status" role="status">Waking up the robots&hellip;</p>
+        <p class="zoo-rotate" role="note">
+          <span class="phone" aria-hidden="true"></span>
+          <span>Turn your phone sideways for the full view</span>
+          <button type="button" aria-label="Dismiss">&times;</button>
+        </p>
+        <p class="zoo-hint" aria-hidden="true">Drag to look around &middot; tap the ground to feed</p>
+        <details class="zoo-controls" open>
+          <summary>Controls</summary>
+          <div class="group zoo-food" role="group" aria-label="Food to drop"><span class="group-label">Food to drop</span></div>
+          <div class="group zoo-roster" role="group" aria-label="Show or hide robots"><span class="group-label">Robots</span></div>
+          <div class="group">
+            <button class="zoo-music" type="button" aria-pressed="false" aria-label="Music">&#x266A;&nbsp;Music</button>
+            <button class="zoo-reset" type="button" title="Put every robot back at its starting spot">&#x21BA; Reset</button>
+          </div>
+          <details class="group zoo-about">
+            <summary class="group-label">About the zoo</summary>
+            <p>Our robots, out together and walking on their own: each one is simulated live in
+              MuJoCo and run by its own Python controller. Drag to look around; click the ground to drop the fruit
+              picked above (the robot whose favourite it is comes running); click a name tag to drive that robot.</p>
+          </details>
+        </details>
+      </div>
     </div>
     <script type="module" src="/src/zoo/main.js"></script>
   </body>

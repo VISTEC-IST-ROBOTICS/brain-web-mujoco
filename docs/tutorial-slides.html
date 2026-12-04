@@ -170,7 +170,7 @@
     <div class="col grow"><img class="shot" src="images/morf.jpg" alt="MORF hexapod walking in the web page" style="width:100%; height:400px;"><h3>MORF</h3><p>Hexapod, tripod gait. From a CoppeliaSim scene.</p></div>
     <div class="col grow"><img class="shot" src="images/red_mirror.jpg" alt="Red Mirror stick-insect hexapod walking in the web page" style="width:100%; height:400px;"><h3>Red Mirror</h3><p>Stick-insect hexapod. From a CoppeliaSim scene.</p></div>
   </div>
-  <p>Plus the Unitree B1 (from URDF), hidden while its controller is in progress. Each opens at <code>?robot=&lt;name&gt;</code>.</p>
+  <p>Each opens at <code>?robot=&lt;name&gt;</code>.</p>
   <aside class="notes">Show the live site if possible. Each robot came from a different source format, which is why part 2 matters. Drive one with the keyboard: W/S forward/back, A/D steer, M toggles Watch mode.</aside>
 </section>
 
@@ -256,7 +256,7 @@ render(data)</pre>
   <table>
     <tr><th style="width:22%">Format</th><th style="width:30%">Comes from</th><th style="width:48%">In this repo</th></tr>
     <tr><td>CoppeliaSim <code>.ttt</code></td><td>CoppeliaSim scenes</td><td><code>export_urdf.sh</code> → URDF → <code>urdf_to_mjcf.py</code> (MORF, Red Mirror)</td></tr>
-    <tr><td>URDF</td><td>ROS, CAD exporters, vendors</td><td><code>urdf_to_mjcf.py</code>, or <code>b1_to_mjcf.py</code> (Unitree B1)</td></tr>
+    <tr><td>URDF</td><td>ROS, CAD exporters, vendors</td><td><code>urdf_to_mjcf.py</code></td></tr>
     <tr><td>USD</td><td>NVIDIA Isaac Sim</td><td><code>usd_to_mjcf.py</code> (Gecko)</td></tr>
     <tr><td>MJCF</td><td>MuJoCo, MuJoCo Menagerie</td><td>Copy it in directly</td></tr>
   </table>
@@ -317,7 +317,7 @@ render(data)</pre>
       <p>Shell parts sharing the <code>printed</code> material get the page's <b>Body</b> colour picker.</p>
     </div>
   </div>
-  <p>Rule of thumb: <b>pretty meshes to look at, primitives to touch the floor.</b> Heavy robots (like the B1) walk much better on primitive collision shapes.</p>
+  <p>Rule of thumb: <b>pretty meshes to look at, primitives to touch the floor.</b> Heavy robots walk much better on primitive collision shapes.</p>
   <aside class="notes">This split is the most common clean-up step. MuJoCo's desktop viewer still shows group 3; press 3 to toggle it. The feet must be collision geoms, or the legs sink through the floor (Red Mirror had exactly this problem).</aside>
 </section>
 

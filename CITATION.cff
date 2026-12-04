@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this software or its robot models, please cite it as below."
+title: "Brain Web MuJoCo: a browser-based MuJoCo simulator for legged robots"
+type: software
+authors:
+  - name: "BRAIN Lab, Vidyasirimedhi Institute of Science and Technology (VISTEC)"
+version: "1.4"
+date-released: "2026-12-04"
+repository-code: "https://github.com/VISTEC-IST-ROBOTICS/brain-web-mujoco"
+url: "https://vistec-ist-robotics.github.io/brain-web-mujoco/"
+license:
+  - MIT
+  - CC-BY-4.0
+keywords:
+  - MuJoCo
+  - WebAssembly
+  - legged robots
+  - robot simulation
+  - Pyodide
+references:
+  - type: article
+    title: "Insect-Inspired Resilient Machines"
+    authors:
+      - family-names: Chuthong
+        given-names: Thirawat
+      - family-names: Büscher
+        given-names: Thies H.
+      - family-names: Gorb
+        given-names: Stanislav N.
+      - family-names: Manoonpong
+        given-names: Poramate
+    journal: "Advanced Intelligent Systems"
+    volume: 8
+    issue: 1
+    start: 2500270
+    doi: "10.1002/aisy.202500270"

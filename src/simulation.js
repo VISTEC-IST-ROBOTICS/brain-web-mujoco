@@ -101,7 +101,7 @@ export function createSimulation(mujoco, files, robotDef) {
     model,
     data,
     // Back to the start: the model's first keyframe when it has one (e.g.
-    // B1's standing pose), else its default pose.
+    // a standing pose), else its default pose.
     reset() {
       if (model.nkey > 0) mujoco.mj_resetDataKeyframe(model, data, 0);
       else mujoco.mj_resetData(model, data);

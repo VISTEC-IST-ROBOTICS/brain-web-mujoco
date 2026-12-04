@@ -2,8 +2,8 @@
 // shared pen on its own. Each robot is a full robot page's simulation (its
 // MJCF model in MuJoCo, its Python controller in Pyodide, one runtime
 // shared by all), fed stick input by a small wander "brain" here instead of
-// a user: walk to a random spot, sometimes stop for a rest, keep away from
-// the fence and from each other.
+// a user: walk to a random spot (marked by a piece of fruit, food.js),
+// sometimes stop for a rest, keep away from the fence and from each other.
 //
 // Each robot simulates in a world of its own (MuJoCo never sees the others),
 // placed in the pen by a group transform: a turn by `yaw` and a shift. So
@@ -22,6 +22,8 @@ import { buildGeoms, hasVisualOnlyGeoms, hideCollisionGeoms, syncGeoms } from '.
 import { attachVisuals, loadVisuals, syncBodies } from '../render/visuals.js';
 import { buildLogoSign } from '../render/logo.js';
 import { simplifyGeometry } from '../render/simplify.js';
+import { FRUITS, createFood } from './food.js';
+import { createMoods } from './moods.js';
 
 // The pen: an ellipse with these half-axes, in m.
 const PEN = { a: 3.6, b: 2.4 };
@@ -30,8 +32,18 @@ const TARGET_REACH = 0.62;
 const TURN_BACK = 0.78;
 const LOST = 1.15; // past the fence: put back in the pen
 const KEEP_APART = 0.35; // m of room robots keep between their footprints
+const FEED_REACH = TARGET_REACH; // food dropped further out than this (fraction of the way to the fence) is moved in to it
+const FED_PATIENCE = 45; // s a robot keeps going for food it was given before giving up
 const MAX_FRAME_TIME = 1 / 30; // s; slower frames slow the zoo down instead of piling up steps
 const ROOT = 1; // the robot's root body (body 0 is the world)
+// The world around the pen: a daytime sky (overhead, at the horizon), the
+// lawn's green reaching out to the mountains, and haze toward the horizon
+// (fog of the horizon's colour, from FOG.near to FOG.far m beyond the
+// camera's target).
+const SKY = { top: 0x3f86cf, horizon: 0xcfe3ef };
+const LAWN_COLOR = '#2d4a2b';
+const GROUND_RADIUS = 160; // m
+const FOG = { near: 6, far: 150 };
 
 // Phones, tablets and low-end computers get a lighter scene: fewer pixels
 // and grass, softer-edged but cheaper shadows, and 30 frames a second
@@ -53,8 +65,9 @@ const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const penRadius = (x, y) => Math.hypot(x / PEN.a, y / PEN.b); // 1 = on the fence
 
 // section: the element holding the stage (.zoo-stage), its status line
-// (.zoo-status) and, optionally, a button putting every robot back at its
-// starting spot (.zoo-reset).
+// (.zoo-status) and, optionally, the controls: the food picker (.zoo-food),
+// the robots' show/hide toggles (.zoo-roster) and a button putting every
+// robot back at its starting spot (.zoo-reset).
 // cards: the robot menu's cards.
 export function createZoo(section, cards) {
   const stageEl = section.querySelector('.zoo-stage');
@@ -67,16 +80,24 @@ export function createZoo(section, cards) {
     visible = entry.isIntersecting;
     if (visible && !started) {
       started = true;
-      zoo = startZoo(stageEl, statusEl, cards);
+      zoo = startZoo(section, stageEl, statusEl, cards);
     }
     zoo?.setRunning(visible);
   }, { rootMargin: '100px' }).observe(stageEl);
   section.querySelector('.zoo-reset')?.addEventListener('click', () => zoo?.reset());
 }
 
-function startZoo(stageEl, statusEl, cards) {
+function startZoo(section, stageEl, statusEl, cards) {
   const world = createWorld(stageEl);
-  const robots = [];
+  const robots = []; // every robot loaded
+  let shown = []; // the ones in the pen (not hidden with the roster)
+  const moods = createMoods();
+  const roster = createRoster(section.querySelector('.zoo-roster'), (robot, show) => {
+    if (show) placeRobot(robot, freeSpot(robot, shown));
+    showRobot(robot, show);
+    shown = robots.filter((r) => !r.hidden);
+  });
+  const ate = new Map(); // robots that ate their fruit this frame -> the fruit
   const status = (text) => {
     statusEl.textContent = text;
     statusEl.hidden = !text;
@@ -105,8 +126,14 @@ function startZoo(stageEl, statusEl, cards) {
         await new Promise(requestAnimationFrame);
         const robot = createZooRobot(mujoco, d.card, robotDef, files, gltf, world);
         placeRobot(robot, spawnPoint(i, downloads.length));
+        robot.food = createFood(robots.length);
+        world.scene.add(robot.food.object);
         robots.push(robot);
         world.addLabel(robot);
+        robot.label.style.setProperty('--food', robot.food.color);
+        moods.add(robot);
+        showRobot(robot, roster.add(robot));
+        shown = robots.filter((r) => !r.hidden);
       } catch (err) {
         failed++;
         console.error(`Zoo: couldn't load ${d.card.name}`, err);
@@ -116,6 +143,36 @@ function startZoo(stageEl, statusEl, cards) {
   })().catch((err) => {
     console.error('Zoo: failed to start', err);
     status('The zoo couldn\'t start in this browser.');
+  });
+
+  // Feeding: a click (not a drag) on the ground drops the fruit picked in
+  // the food picker there. The robot whose favourite it is comes for it;
+  // else (no such robot in the pen, or "any" picked) the nearest robot that
+  // isn't already going for food it was given.
+  const picker = createFoodPicker(section.querySelector('.zoo-food'));
+  const canvas = world.renderer.domElement;
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down || e.button !== 0) return;
+    const click = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && performance.now() - down.t < 500;
+    down = null;
+    if (!click || !shown.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), world.camera);
+    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Vector3());
+    if (!hit || penRadius(hit.x, hit.y) > 1) return; // outside the pen
+    const spot = new THREE.Vector2(hit.x, hit.y);
+    const r = penRadius(spot.x, spot.y);
+    if (r > FEED_REACH) spot.multiplyScalar(FEED_REACH / r);
+    const kind = picker.kind(); // index into FRUITS, or null: any
+    const fan = kind == null ? null : shown.find((o) => o.food.favourite === FRUITS[kind]);
+    const free = shown.filter((o) => !o.brain.fed);
+    const nearest = (free.length ? free : shown)
+      .reduce((best, o) => (o.pos.distanceTo(spot) < best.pos.distanceTo(spot) ? o : best));
+    const robot = fan ?? nearest;
+    feed(robot, spot, kind ?? FRUITS.indexOf(robot.food.favourite));
   });
 
   let running = false;
@@ -128,12 +185,16 @@ function startZoo(stageEl, statusEl, cards) {
     const dt = Math.min(elapsed, MAX_FRAME_TIME);
     lastTime = now;
     world.adapt(elapsed);
-    for (const r of robots) think(r, robots, dt);
-    for (const r of robots) {
+    for (const r of shown) think(r, shown, dt);
+    for (const r of shown) {
       r.sim.advance(dt, r.joy);
       r.sync();
+      const fruit = r.food.update(r, dt, now / 1000);
+      if (fruit) ate.set(r, fruit);
     }
-    world.render(robots);
+    moods.update(shown, dt, ate);
+    ate.clear();
+    world.render(shown);
   };
   return {
     setRunning(on) {
@@ -150,11 +211,97 @@ function startZoo(stageEl, statusEl, cards) {
   };
 }
 
+// Shows or hides a robot: its meshes, fruit, name tag and emoji. A hidden
+// robot's simulation and brain are left alone (startZoo skips it).
+function showRobot(robot, show) {
+  robot.hidden = !show;
+  robot.group.visible = show;
+  robot.food.object.visible = false; // (pops up again when it next sets off)
+  robot.label.hidden = !show;
+  robot.bubble.hidden = !show;
+}
+
+// A spot in the pen clear of the other robots, to put a robot back at
+// (with a random heading).
+function freeSpot(robot, others) {
+  const v = new THREE.Vector2();
+  for (let tries = 0; tries < 30; tries++) {
+    randomTarget(v);
+    if (others.every((o) => o === robot || v.distanceTo(o.pos) > robot.size + o.size + KEEP_APART)) break;
+  }
+  return { x: v.x, y: v.y, yaw: rand(-Math.PI, Math.PI) };
+}
+
+// The food picker: which fruit a click on the ground drops, or "any" (each
+// robot's favourite). kind() gives the index into FRUITS, or null for any.
+function createFoodPicker(el) {
+  let kind = null;
+  if (!el) return { kind: () => kind };
+  const choices = [{ label: 'Any', title: 'Any fruit: the nearest robot gets its favourite', k: null }]
+    .concat(FRUITS.map((f, k) => ({ label: f.emoji, title: `Drop ${f.name}`, k })));
+  const buttons = choices.map((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = c.label;
+    b.title = c.title;
+    b.setAttribute('aria-label', c.title);
+    b.addEventListener('click', () => {
+      kind = c.k;
+      buttons.forEach((o, i) => o.setAttribute('aria-pressed', String(choices[i].k === kind)));
+    });
+    b.setAttribute('aria-pressed', String(c.k === kind));
+    el.appendChild(b);
+    return b;
+  });
+  return { kind: () => kind };
+}
+
+// The roster: a toggle per robot, showing or hiding it. Which
+// robots are hidden is kept in this browser. onToggle(robot, show) runs on
+// a click; add(robot) adds the robot's toggle and says whether to show it.
+const HIDDEN_KEY = 'zoo-hidden-robots';
+function createRoster(el, onToggle) {
+  let hidden;
+  try {
+    hidden = new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]'));
+  } catch {
+    hidden = new Set();
+  }
+  const save = () => {
+    try {
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hidden]));
+    } catch { /* private mode: just not remembered */ }
+  };
+  return {
+    add(robot) {
+      const show = !hidden.has(robot.card.name);
+      if (!el) return show;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = robot.card.title;
+      button.style.setProperty('--food', robot.food.color);
+      button.setAttribute('aria-pressed', String(show));
+      button.title = `Show or hide ${robot.card.title}`;
+      button.addEventListener('click', () => {
+        const on = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', String(on));
+        if (on) hidden.delete(robot.card.name);
+        else hidden.add(robot.card.name);
+        save();
+        onToggle(robot, on);
+      });
+      el.appendChild(button);
+      return show;
+    },
+  };
+}
+
 // The scene: the pen (ground and fence), lights, camera, and a name tag
-// per robot (HTML, linking to its page).
-function createWorld(stageEl) {
+// per robot (HTML, linking to its page). With fitCamera false the camera is
+// left where it is when the stage resizes (the studio, studio.html).
+export function createWorld(stageEl, { fitCamera = true } = {}) {
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 60);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 400);
   camera.up.set(0, 0, 1); // MuJoCo worlds are Z-up
 
   const renderer = new THREE.WebGLRenderer({ antialias: QUALITY.antialias, powerPreference: 'high-performance' });
@@ -164,10 +311,10 @@ function createWorld(stageEl) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = QUALITY.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   stageEl.prepend(renderer.domElement);
-  scene.background = new THREE.Color(0x151b22);
-  // The far trees fade into the night: fog from a little beyond the pen,
+  scene.background = new THREE.Color(SKY.horizon);
+  // Haze: the mountains and the far lawn fade into the horizon's colour,
   // however far the camera is (set each frame, see render).
-  scene.fog = new THREE.Fog(0x151b22, 13, 26);
+  scene.fog = new THREE.Fog(SKY.horizon, 13, 120);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -183,26 +330,40 @@ function createWorld(stageEl) {
   sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
 
-  scene.add(buildPen(renderer), buildGarden());
+  scene.add(buildSky(), buildMountains(), buildPen(renderer), buildGarden());
 
   // Look at the pen from the front and above, backed off far enough that
-  // the whole fence fits whatever the stage's shape.
-  const target = new THREE.Vector3(0, -0.05, 0.1);
-  const viewDir = new THREE.Vector3(0, -1, 0.62).normalize();
+  // the whole fence fits whatever the stage's shape. On a wide stage, low
+  // enough to see over the trees to the mountains and the sky, aimed above
+  // the pen so it sits in the lower part of the view (room: the height kept
+  // around the pen, m). On a tall, narrow one, such as a phone held upright,
+  // from higher up: a low view there would leave the pen a thin strip.
+  const VIEWS = {
+    wide: { target: new THREE.Vector3(0, -0.05, 0.75), dir: new THREE.Vector3(0, -1, 0.2).normalize(), room: 0.6 + 0.5 * 0.75 },
+    tall: { target: new THREE.Vector3(0, -0.05, 0.1), dir: new THREE.Vector3(0, -1, 0.62).normalize(), room: 0.85 },
+  };
+  const target = VIEWS.wide.target;
   const fit = () => {
     const { clientWidth: w, clientHeight: h } = stageEl;
     renderer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (!fitCamera) return;
+    const view = camera.aspect < 1 ? VIEWS.tall : VIEWS.wide;
+    // The narrower the screen, the steeper the tall view (down to ~55° at
+    // 1:2), so the pen fills more of its height.
+    const steep = view === VIEWS.tall ? THREE.MathUtils.clamp((1 - camera.aspect) / 0.5, 0, 1) : 0;
+    if (view === VIEWS.tall) view.dir.set(0, -1, 0.62 + 0.8 * steep).normalize();
     const vHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const hHalf = vHalf * camera.aspect;
     // (The pen's depth is seen foreshortened, by the sine of the view's elevation.)
     // (The extra room vertically keeps the signboard behind the pen in view.)
-    // (On a tall, narrow screen, such as a phone held upright, the fence's
-    // far left and right ends may go off the edges, rather than the whole pen shrinking.)
-    const width = camera.aspect < 1 ? PEN.a * 0.92 : PEN.a + 0.6;
-    const distance = Math.max(width / hHalf, (PEN.b * viewDir.z + 0.85) / vHalf);
-    camera.position.copy(viewDir).multiplyScalar(distance).add(target);
+    // (On a tall, narrow screen the fence's far left and right ends may go
+    // off the edges, rather than the whole pen shrinking.)
+    const width = camera.aspect < 1 ? PEN.a * (0.92 - 0.1 * steep) : PEN.a + 0.6;
+    const distance = Math.max(width / hHalf, (PEN.b * view.dir.z + view.room) / vHalf);
+    controls.target.copy(view.target);
+    camera.position.copy(view.dir).multiplyScalar(distance).add(view.target);
     controls.update();
   };
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -226,6 +387,8 @@ function createWorld(stageEl) {
   return {
     scene,
     renderer,
+    camera,
+    controls,
     addLabel(robot) {
       const a = document.createElement('a');
       a.href = `./?robot=${encodeURIComponent(robot.card.name)}`;
@@ -233,6 +396,13 @@ function createWorld(stageEl) {
       a.title = `Open ${robot.card.title} on its own page`;
       labels.appendChild(a);
       robot.label = a;
+      // An emoji bubble over the tag (moods.js).
+      const bubble = document.createElement('span');
+      bubble.className = 'zoo-bubble';
+      bubble.setAttribute('aria-hidden', 'true');
+      bubble.appendChild(document.createElement('span'));
+      labels.appendChild(bubble);
+      robot.bubble = bubble;
     },
     // Called with each frame's time (s): if frames keep taking well over
     // their budget, render fewer pixels.
@@ -246,28 +416,148 @@ function createWorld(stageEl) {
     render(robots) {
       controls.update();
       const distance = camera.position.distanceTo(controls.target);
-      scene.fog.near = distance + 4.5;
-      scene.fog.far = distance + 17.5;
+      scene.fog.near = distance + FOG.near;
+      scene.fog.far = distance + FOG.far;
       renderer.render(scene, camera);
       const { clientWidth: w, clientHeight: h } = stageEl;
       camera.updateMatrixWorld();
       for (const r of robots) {
         if (!r.label) continue;
         p.set(r.pos.x, r.pos.y, r.height + 0.12).project(camera);
-        r.label.style.transform = `translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px) translate(-50%, -100%)`;
+        const at = `translate(${((p.x + 1) / 2) * w}px, ${((1 - p.y) / 2) * h}px)`;
+        r.label.style.transform = `${at} translate(-50%, -100%)`;
+        if (r.bubble.classList.contains('show')) r.bubble.style.transform = `${at} translate(-50%, -100%) translateY(-24px)`;
         r.label.classList.toggle('resting', r.brain.state === 'rest');
       }
     },
   };
 }
 
+// The sky: a dome shading from the horizon's pale blue to deeper blue
+// overhead, never fogged, with a few low-poly clouds.
+function buildSky() {
+  const sky = new THREE.Group();
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(300, 32, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: { top: { value: new THREE.Color(SKY.top) }, horizon: { value: new THREE.Color(SKY.horizon) } },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform vec3 top;
+        uniform vec3 horizon;
+        varying vec3 vDir;
+        void main() {
+          gl_FragColor = vec4(mix(horizon, top, pow(max(vDir.z, 0.0), 0.55)), 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    }),
+  );
+  dome.renderOrder = -1;
+  dome.frustumCulled = false;
+  sky.add(dome);
+
+  // Clouds: clusters of flattened puffs, high up and far out (unfogged).
+  const random = seededRandom(5);
+  const between = (lo, hi) => lo + random() * (hi - lo);
+  const puffs = [];
+  for (let i = 0; i < 9; i++) {
+    const t = between(0, Math.PI * 2);
+    const r = between(90, 150);
+    const at = new THREE.Vector3(Math.cos(t) * r, Math.sin(t) * r, between(30, 55));
+    const size = between(4, 8);
+    for (let k = 0, n = 3 + Math.floor(random() * 3); k < n; k++) {
+      const puff = new THREE.IcosahedronGeometry(size * between(0.6, 1.1), 1);
+      puff.scale(1.4, 1, 0.55);
+      puff.rotateZ(t);
+      puff.translate(
+        at.x + Math.cos(t + Math.PI / 2) * (k - n / 2) * size * 1.1,
+        at.y + Math.sin(t + Math.PI / 2) * (k - n / 2) * size * 1.1,
+        at.z + between(-0.5, 0.8) * size * 0.4,
+      );
+      puffs.push(puff);
+    }
+  }
+  const clouds = new THREE.Mesh(mergeGeometries(puffs), new THREE.MeshStandardMaterial({
+    color: 0xffffff, emissive: 0xdfe8f0, emissiveIntensity: 0.55, roughness: 1, flatShading: true, fog: false,
+  }));
+  sky.add(clouds);
+  return sky;
+}
+
+// Mountains all round, far beyond the garden: a ring of low green hills and
+// behind it taller rocky peaks, the tallest snow-capped. Low-poly, coloured
+// face by face by height, and hazy with distance (the fog). One mesh.
+function buildMountains() {
+  const random = seededRandom(11);
+  const between = (lo, hi) => lo + random() * (hi - lo);
+  const GRASS = new THREE.Color(0x4d6e3f);
+  const ROCK = new THREE.Color(0x6e737a);
+  const DARK_ROCK = new THREE.Color(0x585d66);
+  const SNOW = new THREE.Color(0xf4f7fa);
+  // The same small push for the same point (a cone's seam repeats its
+  // vertices), so the jagged surface stays closed.
+  const jitter = (x, y, z, k) => Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + k * 11.13) * 43758.5453 % 1;
+  const geometries = [];
+  const ring = (count, rLo, rHi, hLo, hHi, snowy) => {
+    for (let i = 0; i < count; i++) {
+      const t = ((i + between(-0.3, 0.3)) / count) * Math.PI * 2;
+      const r = between(rLo, rHi);
+      const h = between(hLo, hHi);
+      const g = new THREE.ConeGeometry(h * between(1.2, 1.9), h, 6 + Math.floor(random() * 4), 4);
+      g.rotateX(Math.PI / 2); // Z-up
+      g.translate(0, 0, h / 2);
+      const pos = g.attributes.position;
+      for (let v = 0; v < pos.count; v++) {
+        const [x, y, z] = [pos.getX(v), pos.getY(v), pos.getZ(v)];
+        if (z < 1e-3) continue; // keep the base on the ground
+        const s = h * 0.12;
+        pos.setXYZ(v, x + jitter(x, y, z, 1) * s, y + jitter(x, y, z, 2) * s, z + jitter(x, y, z, 3) * s * 0.6);
+      }
+      g.scale(1, between(0.7, 1.3), 1);
+      g.rotateZ(between(0, Math.PI * 2));
+      g.translate(Math.cos(t) * r, Math.sin(t) * r, -0.05);
+      const flat = g.toNonIndexed();
+      g.dispose();
+      flat.deleteAttribute('uv');
+      // Each face one colour, by its height up the mountain.
+      const p = flat.attributes.position;
+      const colors = new Float32Array(p.count * 3);
+      const c = new THREE.Color();
+      for (let f = 0; f < p.count; f += 3) {
+        const z = (p.getZ(f) + p.getZ(f + 1) + p.getZ(f + 2)) / 3 / h; // 0 base .. 1 peak
+        if (snowy && z > 0.68) c.copy(SNOW);
+        else if (z > 0.3) c.copy(random() < 0.5 ? ROCK : DARK_ROCK);
+        else c.copy(GRASS).lerp(ROCK, z / 0.3 * 0.5);
+        for (let k = 0; k < 3; k++) c.toArray(colors, 3 * (f + k));
+      }
+      flat.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      flat.computeVertexNormals();
+      geometries.push(flat);
+    }
+  };
+  ring(26, 36, 48, 1.5, 3.5, false); // hills
+  ring(20, 95, 125, 6, 11, true); // peaks
+  return new THREE.Mesh(
+    mergeGeometries(geometries),
+    new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }),
+  );
+}
+
 // Ground with the robot page's checker, a fence of posts and two rails, and
-// a ring of grass-dark ground beyond it.
+// green ground beyond it.
 function buildPen(renderer) {
   const pen = new THREE.Group();
   const outside = new THREE.Mesh(
-    new THREE.CircleGeometry(16, 64),
-    new THREE.MeshStandardMaterial({ color: 0x1b2530, roughness: 1 }),
+    new THREE.CircleGeometry(GROUND_RADIUS, 96),
+    new THREE.MeshStandardMaterial({ color: LAWN_COLOR, roughness: 1 }),
   );
   outside.position.z = -0.002;
   outside.receiveShadow = true;
@@ -383,9 +673,9 @@ function buildGarden() {
   canvas.width = canvas.height = 256;
   const ctx = canvas.getContext('2d');
   const fade = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-  fade.addColorStop(0, '#2d4a2b');
-  fade.addColorStop(0.55, '#2d4a2b');
-  fade.addColorStop(1, 'rgba(45, 74, 43, 0)');
+  fade.addColorStop(0, LAWN_COLOR);
+  fade.addColorStop(0.55, LAWN_COLOR);
+  fade.addColorStop(1, 'rgba(45, 74, 43, 0)'); // (into the same green, out to the mountains)
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, 256, 256);
   const lawnTex = new THREE.CanvasTexture(canvas);
@@ -547,8 +837,9 @@ function seededRandom(seed) {
 }
 
 // One robot in the zoo: its simulation, its meshes under a group that places
-// its world in the pen, and its brain's state.
-function createZooRobot(mujoco, card, robotDef, files, gltf, world) {
+// its world in the pen, and its brain's state. meshDetail: the grid (m) its
+// meshes are simplified to (see MESH_DETAIL); finer for close-ups.
+export function createZooRobot(mujoco, card, robotDef, files, gltf, world, { meshDetail = MESH_DETAIL } = {}) {
   const sim = createSimulation(mujoco, files, robotDef);
   const { model, data } = sim;
   const group = new THREE.Group();
@@ -562,7 +853,7 @@ function createZooRobot(mujoco, card, robotDef, files, gltf, world) {
     }
   });
   group.traverse((o) => o.isMesh && (o.castShadow = true));
-  lighten(model, meshes, group);
+  lighten(model, meshes, group, meshDetail);
   world.scene.add(group);
   // Its shell parts in the robot's default body colour (BODY_COLOR, the
   // robot page's "Original"), if it sets one; else the model's own.
@@ -599,6 +890,7 @@ function createZooRobot(mujoco, card, robotDef, files, gltf, world) {
     walk: card.watchInput?.left_y ?? 1, // how hard it walks: its Watch mode's stick
     brain: {
       state: 'rest', until: rand(0.5, 2), target: new THREE.Vector2(), since: 0, fallen: 0,
+      fed: false, // going for food it was given (a click on the ground)
       blocked: 0, patience: rand(1.5, 4), // s it has stood behind another robot, and will
       backing: 0, // s left of backing away from one
     },
@@ -616,7 +908,7 @@ function createZooRobot(mujoco, card, robotDef, files, gltf, world) {
 // Swaps the robot's detailed meshes for simplified ones (see MESH_DETAIL).
 // Geoms sharing a MuJoCo mesh (MILLIS's eight segments) share one
 // simplified copy.
-function lighten(model, meshes, group) {
+function lighten(model, meshes, group, detail = MESH_DETAIL) {
   const done = new Map(); // MuJoCo mesh id or Three.js geometry -> simplified geometry
   const scale = new THREE.Vector3();
   group.updateMatrixWorld(true);
@@ -627,7 +919,7 @@ function lighten(model, meshes, group) {
     const key = fromMesh ? `mesh ${model.geom_dataid[geom]}` : o.geometry;
     if (!done.has(key)) {
       o.getWorldScale(scale);
-      done.set(key, simplifyGeometry(o.geometry, MESH_DETAIL / Math.max(scale.x, scale.y, scale.z)));
+      done.set(key, simplifyGeometry(o.geometry, detail / Math.max(scale.x, scale.y, scale.z)));
     }
     const simple = done.get(key);
     if (simple !== o.geometry) {
@@ -667,7 +959,7 @@ function readPose(robot) {
 }
 
 // Puts the robot back at its start pose at `at` = { x, y, yaw } in the pen.
-function placeRobot(robot, at) {
+export function placeRobot(robot, at) {
   robot.sim.reset();
   const { data } = robot.sim;
   robot.yaw = at.yaw;
@@ -684,6 +976,7 @@ function placeRobot(robot, at) {
   robot.brain.fallen = 0;
   robot.brain.blocked = 0;
   robot.brain.backing = 0;
+  robot.brain.fed = false;
   robot.turn.lastYaw = null;
   readStartPose(robot);
 }
@@ -721,6 +1014,19 @@ function newTarget(robot, robots) {
     ) < robot.size + o.size + 2 * KEEP_APART);
     if (!circling && !crowded) break;
   }
+}
+
+// Sends the robot for food (FRUITS[kind]) dropped at `spot` (a Vector2 in
+// the pen).
+function feed(robot, spot, kind) {
+  const { brain } = robot;
+  brain.fedKind = kind;
+  brain.target.copy(spot);
+  brain.state = 'walk';
+  brain.since = 0;
+  brain.backing = 0;
+  brain.blocked = 0;
+  brain.fed = true;
 }
 
 // The brain: sets the robot's joystick for the next frame.
@@ -794,7 +1100,7 @@ function think(robot, robots, dt) {
     brain.backing = behind > TURN_BACK ? 0 : brain.backing - dt;
     joy.leftY = -robot.walk;
     joy.rightX = 0;
-    if (brain.backing <= 0) newTarget(robot, robots);
+    if (brain.backing <= 0 && !brain.fed) newTarget(robot, robots); // (food it was given: back to it)
     return;
   }
 
@@ -824,7 +1130,8 @@ function think(robot, robots, dt) {
   }
   // The fence counts from where the robot is headed, about a turning
   // circle ahead: robots that turn in wide circles start turning early.
-  const ahead = THREE.MathUtils.clamp(1.2 * turn.radius, 0.4, 2);
+  // (No further than its target, though: it can stop there.)
+  const ahead = Math.min(THREE.MathUtils.clamp(1.2 * turn.radius, 0.4, 2), distance);
   const r = Math.max(
     penRadius(robot.pos.x, robot.pos.y),
     knowsForward ? penRadius(robot.pos.x + ahead * Math.cos(heading), robot.pos.y + ahead * Math.sin(heading)) : 0,
@@ -836,8 +1143,9 @@ function think(robot, robots, dt) {
     ? THREE.MathUtils.clamp(-2 * wrap(Math.atan2(want.y, want.x) - heading), -1, 1) // + = turn right
     : 0;
 
-  if (distance < 0.35 || brain.since > 25) {
+  if (distance < 0.35 || brain.since > (brain.fed ? FED_PATIENCE : 25)) {
     brain.since = 0;
+    brain.fed = false;
     if (Math.random() < 0.35) {
       brain.state = 'rest';
       brain.until = rand(2, 5);

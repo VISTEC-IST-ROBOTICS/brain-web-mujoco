@@ -144,11 +144,10 @@ uv run python tools/coppeliasim/urdf_to_mjcf.py path/to/robot.urdf assets_src/he
 ```
 
 If the URDF uses `package://` paths or xacro, resolve those first (run
-`xacro`, copy the meshes next to the URDF). For large CAD meshes, see
-[tools/b1_to_mjcf.py](../tools/b1_to_mjcf.py): it builds the Unitree B1 from
-its URDF with simplified visual meshes and simple collision shapes (box
-trunk, capsule legs, sphere feet), which is what a heavy robot needs to walk
-fast and stably.
+`xacro`, copy the meshes next to the URDF). For a heavy robot with large CAD
+meshes, use simplified meshes for looks and simple collision shapes (box
+trunk, capsule legs, sphere feet) for physics: it walks faster and more
+stably.
 
 ### Path C: you already have an MJCF
 
