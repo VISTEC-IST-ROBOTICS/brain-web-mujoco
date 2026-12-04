@@ -4,7 +4,7 @@
 // variants.js, the 3D pedestal in stage.js.
 import loadMujoco from '@mujoco/mujoco';
 import { availableRobotCards } from '../robots/python.js';
-import { saveScreenshot } from './screenshot.js';
+import { drawCard, PICTURE, saveCard } from './card.js';
 import { createStage, prepareRobot } from './stage.js';
 import { load, PITY, roll, TIERS, VARIANTS } from './variants.js';
 
@@ -139,13 +139,13 @@ function showCard(robot, variant, badge) {
     ${robot.description ? `<p>${escapeHtml(robot.description)}</p>` : ''}
     <div class="actions">
       <a class="walk" href="./?robot=${encodeURIComponent(robot.name)}&variant=${variant.id}">Take it for a walk &rarr;</a>
-      <button class="shot" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Screenshot</button>
+      <button class="shot" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 15.5h7M12 7.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/></svg>Robot card</button>
     </div>`;
   const shot = result.querySelector('.shot');
   shot.addEventListener('click', async () => {
     shot.disabled = true;
     try {
-      await saveScreenshot(stage, robot, variant);
+      await openCard(robot, variant);
     } catch (err) {
       fail(err);
     } finally {
@@ -154,6 +154,97 @@ function showCard(robot, variant, badge) {
   });
   result.hidden = false;
 }
+
+// The robot card (card.js) of what's on the pedestal, in a viewer that
+// tilts it toward the pointer, with Save card.
+const cardView = $('#card-view');
+const tilt = cardView.querySelector('.tilt');
+let cardShown = null; // { canvas, robot, variant }
+
+async function drawRobotCard(robot, variant, scale = 2) {
+  const model = await robotModel(robot);
+  // The robot from a three-quarter view, whichever way the turntable is,
+  // closer than the page's view (drawn bigger, and the middle kept).
+  const ZOOM = 1.3;
+  const w = PICTURE.w * scale;
+  const h = PICTURE.h * scale;
+  const turned = stage.turntable.rotation.z;
+  stage.turntable.rotation.z = -0.55;
+  const shot = stage.snapshot(Math.round(w * ZOOM), Math.round(h * ZOOM));
+  stage.turntable.rotation.z = turned;
+  const picture = document.createElement('canvas');
+  picture.width = w;
+  picture.height = h;
+  picture.getContext('2d').drawImage(shot, (shot.width - w) / 2, (shot.height - h) * 0.55, w, h, 0, 0, w, h);
+  const v = VARIANTS.indexOf(variant);
+  return drawCard({
+    robot,
+    variant,
+    picture,
+    stats: model.stats,
+    number: robots.indexOf(robot) * VARIANTS.length + v + 1,
+    total: robots.length * VARIANTS.length,
+    robotCount: robots.length,
+    scale,
+  });
+}
+
+async function openCard(robot, variant) {
+  const canvas = await drawRobotCard(robot, variant);
+  const tier = TIERS[variant.tier];
+  cardShown = { canvas, robot, variant };
+  const img = tilt.querySelector('img');
+  img.src = canvas.toDataURL('image/png');
+  img.alt = `Robot card: ${variant.name} ${robot.title}, ${tier.label}`;
+  cardView.style.setProperty('--tier', tier.color);
+  tilt.style.setProperty('--tier-glow', tier.stars >= 3 ? `${tier.color}55` : 'transparent');
+  tilt.classList.toggle('holo', tier.stars >= 2);
+  // (Restart the entrance animation.)
+  tilt.style.animation = 'none';
+  void tilt.offsetWidth;
+  tilt.style.animation = '';
+  cardView.showModal();
+}
+
+tilt.addEventListener('pointermove', (e) => {
+  if (reducedMotion) return;
+  const r = tilt.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width; // 0 to 1
+  const y = (e.clientY - r.top) / r.height;
+  tilt.classList.add('moving');
+  tilt.style.setProperty('--ry', `${(x - 0.5) * 22}deg`);
+  tilt.style.setProperty('--rx', `${(0.5 - y) * 22}deg`);
+  tilt.style.setProperty('--mx', `${x * 100}%`);
+  tilt.style.setProperty('--my', `${y * 100}%`);
+  tilt.style.setProperty('--hx', `${x * 100}%`);
+  tilt.style.setProperty('--hy', `${y * 100}%`);
+});
+tilt.addEventListener('pointerleave', () => {
+  tilt.classList.remove('moving');
+  for (const p of ['--rx', '--ry', '--mx', '--my', '--hx', '--hy']) tilt.style.removeProperty(p);
+});
+cardView.addEventListener('click', async (e) => {
+  if (e.target === cardView || e.target.closest('.close')) return cardView.close();
+  const save = e.target.closest('.save');
+  if (!save || !cardShown) return;
+  save.disabled = true;
+  try {
+    await saveCard(cardShown.canvas, cardShown.robot, cardShown.variant);
+  } catch (err) {
+    fail(err);
+  } finally {
+    save.disabled = false;
+  }
+});
+
+// For making cards from the console or a script: window.robotCard('gecko',
+// 'solar') resolves to the card's canvas.
+window.robotCard = async (name, variantId, scale = 2) => {
+  const robot = robots.find((r) => r.name === name);
+  const variant = VARIANTS.find((v) => v.id === variantId);
+  stage.show(await robotModel(robot), variant, TIERS[variant.tier].color, { reveal: false });
+  return drawRobotCard(robot, variant, scale);
+};
 
 function updateCounters() {
   const { caught, sinceEpic } = load();

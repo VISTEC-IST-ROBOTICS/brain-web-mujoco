@@ -10,7 +10,7 @@ repository-code: "https://github.com/VISTEC-IST-ROBOTICS/brain-web-mujoco"
 url: "https://vistec-ist-robotics.github.io/brain-web-mujoco/"
 license:
   - MIT
-  - CC-BY-4.0
+  - CC-BY-NC-4.0
 keywords:
   - MuJoCo
   - WebAssembly

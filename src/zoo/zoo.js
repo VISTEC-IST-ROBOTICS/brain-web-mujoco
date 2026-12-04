@@ -98,6 +98,11 @@ function startZoo(section, stageEl, statusEl, cards) {
     shown = robots.filter((r) => !r.hidden);
   });
   const ate = new Map(); // robots that ate their fruit this frame -> the fruit
+  // Every robot's fruit, in one group so Show: Food can hide them all (they
+  // still get eaten, and dropped food still feeds).
+  const foodLayer = new THREE.Group();
+  world.scene.add(foodLayer);
+  createShowToggles(section, stageEl, foodLayer);
   const status = (text) => {
     statusEl.textContent = text;
     statusEl.hidden = !text;
@@ -127,7 +132,7 @@ function startZoo(section, stageEl, statusEl, cards) {
         const robot = createZooRobot(mujoco, d.card, robotDef, files, gltf, world);
         placeRobot(robot, spawnPoint(i, downloads.length));
         robot.food = createFood(robots.length);
-        world.scene.add(robot.food.object);
+        foodLayer.add(robot.food.object);
         robots.push(robot);
         world.addLabel(robot);
         robot.label.style.setProperty('--food', robot.food.color);
@@ -254,6 +259,34 @@ function createFoodPicker(el) {
     return b;
   });
   return { kind: () => kind };
+}
+
+// The Show toggles: Food (every robot's fruit, in `foodLayer`) and Emoji
+// (the bubbles over the robots, hidden by the stage's no-moods class), both
+// on unless switched off, which this browser remembers.
+const SHOW_KEY = 'zoo-show';
+function createShowToggles(section, stageEl, foodLayer) {
+  let show = { food: true, moods: true };
+  try {
+    show = { ...show, ...JSON.parse(localStorage.getItem(SHOW_KEY) ?? '{}') };
+  } catch { /* storage off or bad: everything on */ }
+  const apply = {
+    food: (on) => (foodLayer.visible = on),
+    moods: (on) => stageEl.classList.toggle('no-moods', !on),
+  };
+  for (const key of Object.keys(apply)) {
+    const button = section.querySelector(`.zoo-show-${key}`);
+    const set = (on) => {
+      show[key] = on;
+      apply[key](on);
+      button?.setAttribute('aria-pressed', String(on));
+    };
+    set(show[key] !== false);
+    button?.addEventListener('click', () => {
+      set(!show[key]);
+      try { localStorage.setItem(SHOW_KEY, JSON.stringify(show)); } catch { /* not remembered */ }
+    });
+  }
 }
 
 // The roster: a toggle per robot, showing or hiding it. Which

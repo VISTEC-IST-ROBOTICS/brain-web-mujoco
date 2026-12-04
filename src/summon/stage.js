@@ -152,15 +152,17 @@ export function createStage(canvasParent) {
 }
 
 // Downloads and compiles a robot's model (plus its VISUALS file), poses it
-// at its start pose and returns { root, printed }: a group scaled to the
-// card's summonSize (else DEFAULT_SIZE), centred on the origin and standing
-// on z = 0, and its 'printed' materials.
+// at its start pose and returns { root, printed, stats }: a group scaled to
+// the card's summonSize (else DEFAULT_SIZE), centred on the origin and
+// standing on z = 0, its 'printed' materials, and numbers for its robot card
+// (card.js): { motors, mass in kg, size: its longest side in m }.
 export async function prepareRobot(mujoco, card) {
   const [files, gltf] = await Promise.all([fetchModelFiles(card.model), card.visuals && loadVisuals(card.visuals)]);
   const model = compileModel(mujoco, files);
   try {
-    const { root, printed } = buildRobot(mujoco, model, gltf, card.summonSize, card.summonPose);
-    return { root, printed };
+    const { root, printed, longest } = buildRobot(mujoco, model, gltf, card.summonSize, card.summonPose);
+    const mass = model.body_mass.reduce((sum, m) => sum + m, 0);
+    return { root, printed, stats: { motors: model.nu, mass, size: longest } };
   } finally {
     model.delete();
   }

@@ -494,6 +494,98 @@
         color: rgba(255, 255, 255, 0.25);
         font-weight: 700;
       }
+      /* The robot card viewer: the card (card.js) tilting toward the pointer,
+         with a holo shine that follows it. */
+      #card-view {
+        width: min(440px, calc(100% - 24px));
+        max-height: calc(100% - 24px);
+        box-sizing: border-box;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #eee;
+        overflow: visible;
+      }
+      #card-view::backdrop {
+        background: radial-gradient(ellipse at 50% 40%, rgba(20, 30, 42, 0.85), rgba(0, 0, 0, 0.92));
+        backdrop-filter: blur(3px);
+      }
+      #card-view[open] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      #card-view .tilt {
+        position: relative;
+        width: min(100%, calc((100dvh - 120px) * 5 / 7));
+        aspect-ratio: 5 / 7;
+        border-radius: 4.5%/3.2%;
+        transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+        transition: transform 0.25s ease-out;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px var(--tier-glow, transparent);
+        touch-action: none;
+        animation: card-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      }
+      #card-view .tilt.moving {
+        transition: none;
+      }
+      #card-view .tilt img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+      }
+      #card-view .tilt::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%), rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 45%);
+        mix-blend-mode: soft-light;
+      }
+      #card-view .tilt.holo::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: linear-gradient(115deg, transparent 20%, rgba(255, 95, 143, 0.5) 32%, rgba(255, 211, 107, 0.5) 40%, rgba(124, 255, 178, 0.5) 48%, rgba(107, 208, 255, 0.5) 56%, rgba(185, 140, 255, 0.5) 64%, transparent 76%);
+        background-size: 250% 250%;
+        background-position: var(--hx, 50%) var(--hy, 50%);
+        mix-blend-mode: color-dodge;
+        opacity: 0.45;
+      }
+      @keyframes card-in {
+        from {
+          transform: perspective(900px) rotateY(-100deg) scale(0.7);
+          opacity: 0;
+        }
+      }
+      #card-view .buttons {
+        display: flex;
+        gap: 10px;
+      }
+      #card-view button {
+        min-height: 40px;
+        padding: 0 20px;
+        border-radius: 20px;
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.08);
+        color: #eee;
+        font: 700 15px system-ui, sans-serif;
+        cursor: pointer;
+      }
+      #card-view button.save {
+        border-color: var(--tier, #7fd0ff);
+        background: var(--tier, #7fd0ff);
+        color: #0b1016;
+      }
+      #card-view button:disabled {
+        opacity: 0.55;
+        cursor: progress;
+      }
       @media (max-width: 480px) {
         header .wide {
           display: none;
@@ -504,7 +596,8 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #result,
-        .box.shake {
+        .box.shake,
+        #card-view .tilt {
           animation: none;
         }
       }
@@ -536,6 +629,13 @@
       </div>
       <p class="hint">Every robot comes in 16 colours: Common, Rare, Epic and Legendary. Pick one you've caught to put it on the pedestal.</p>
       <div class="list"></div>
+    </dialog>
+    <dialog id="card-view" aria-label="Robot card">
+      <div class="tilt"><img alt=""></div>
+      <div class="buttons">
+        <button class="save" type="button">Save card</button>
+        <button class="close" type="button">Close</button>
+      </div>
     </dialog>
     <script type="module" src="/src/summon/main.js"></script>
   </body>

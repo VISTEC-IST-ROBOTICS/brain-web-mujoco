@@ -18,11 +18,13 @@ robot menu.
   you have it (**×3**), and its name, such as "Prism MORF".
 - **Take it for a walk** opens that robot in the simulator in the colour you
   summoned, including the metal, glow or colour-cycling finish.
-- **Screenshot** saves a picture to share: a 1080 x 1350 PNG of the robot
-  on its pedestal, with its stars, tier, name and description, and the lab
-  logo. It's named after the pull, such as `prism-red-mirror.png`. On phones
-  the share sheet opens instead (where the browser can share files), so it
-  can go straight to Photos or a chat.
+- **Robot card** opens the catch's trading card, a souvenir to collect,
+  share or print (see [The robot card](#the-robot-card)). The card tilts
+  toward the pointer or finger, with a shine that follows it. **Save card**
+  saves it as a PNG named after the pull, such as
+  `robot-card-prism-red-mirror.png`. On phones the share sheet opens instead
+  (where the browser can share files), so it can go straight to Photos or a
+  chat.
 - **Robodex** (top right, with your count, such as 12/64) lists every robot
   and variant. Ones you haven't caught show as "?" with their tier's border.
   Click a caught one to put it back on the pedestal.
@@ -69,6 +71,44 @@ summoned robot can be shared. The robot page
 The variant ids are the `id` values in
 [src/summon/variants.js](../src/summon/variants.js).
 
+## The robot card
+
+![Robot cards in the four tiers](images/robot-cards.jpg)
+
+Every robot in every variant has its own card, sized as a poker card (63.5 x
+88.9 mm, 2.5 x 3.5 in). The PNG is 1500 x 2100 px, which prints at 600 dpi at
+that size. From top to bottom:
+
+- **The frame** is a foil in the tier's colour: brushed silver (Common), blue
+  (Rare), purple (Epic) or gold (Legendary). Epic and Legendary frames get a
+  rainbow holo sheen.
+- **The header** has the variant's name over the robot's, and the stars and
+  tier.
+- **The picture** shows the robot on the pedestal from a three-quarter view.
+  Behind it are a glow in the variant's colour and a faint network of nodes
+  (neurons, for the BRAIN lab). Epic and Legendary cards add rays, and
+  Legendary cards sparkles.
+- **The ribbon** shows the finish (Matte, Gloss, Metallic, Glowing or
+  Prismatic) and how rare the card is: "Found 1 in 600 summons" is the
+  chance of that robot in that variant on one summon, leaving out the pity
+  counter.
+- **The description and stats** come from the robot itself: its
+  `DESCRIPTION`, and its model's motors (actuators), total mass and longest
+  side.
+- **The footer** has the BRAIN and VISTEC logos and the card's number in the
+  set, such as 030 / 064. The number is the robot's place on the menu times
+  16, plus the variant's place in the list, so it changes if robots are
+  added or reordered.
+- **The QR code**, "Scan to walk me", opens that robot in that colour in the
+  simulator (the same link as **Take it for a walk**), so a printed card
+  leads back to the robot. Its modules are about 0.3 mm on a printed card,
+  which phone cameras read.
+
+To make cards without summoning, for example to print a whole set, open the
+browser console on the Summon page and call
+`await robotCard('gecko', 'solar')`. It gives the card's canvas, for any
+robot name and variant id, whether or not it has been caught.
+
 ## How it works
 
 | File | What it does |
@@ -77,7 +117,8 @@ The variant ids are the `id` values in
 | [src/summon/main.js](../src/summon/main.js) | Start-up, the summon flow, the result card and the Robodex |
 | [src/summon/variants.js](../src/summon/variants.js) | The tiers, the variants, the roll, pity, the saved collection, and the finishes (shared with the robot page) |
 | [src/summon/stage.js](../src/summon/stage.js) | The 3D pedestal: loads each robot and shows it on a turntable |
-| [src/summon/screenshot.js](../src/summon/screenshot.js) | The Screenshot button's picture: the stage drawn at a fixed size, plus the card and logo |
+| [src/summon/card.js](../src/summon/card.js) | The robot card: draws it on a 2D canvas, and saves or shares it |
+| [src/summon/qr.js](../src/summon/qr.js) | A small QR code encoder, for the card's QR code |
 
 Vite builds `summon.html` as a second page next to `index.html` (see
 `build.rollupOptions.input` in [vite.config.js](../vite.config.js)), so it

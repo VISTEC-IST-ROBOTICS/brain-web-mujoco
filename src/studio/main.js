@@ -60,12 +60,25 @@ const saved = (() => {
     return {};
   }
 })();
-const settings = structuredClone({ ...DEFAULTS, ...saved, qr: { ...DEFAULTS.qr, ...saved.qr }, logos: { ...DEFAULTS.logos, ...saved.logos } });
+const settings = structuredClone({ ...DEFAULTS, ...saved, qr: { ...DEFAULTS.qr, ...saved.qr }, logos: { ...DEFAULTS.logos, ...saved.logos }, robots: { ...saved.robots } });
 let saveTimer = 0;
+// Set when the stored settings were just replaced (Load, Reset all) and the
+// page is reloading to use them: nothing may save the old ones over them.
+let replacing = false;
+// Stores `value` (settings, or null to clear them) and reloads to use it.
+const replaceSettings = (value) => {
+  replacing = true;
+  clearTimeout(saveTimer);
+  if (value === null) localStorage.removeItem(STORE);
+  else localStorage.setItem(STORE, JSON.stringify(value));
+  location.reload();
+};
 const save = () => {
   invalidate();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => localStorage.setItem(STORE, JSON.stringify(collect())), 300);
+  saveTimer = setTimeout(() => {
+    if (!replacing) localStorage.setItem(STORE, JSON.stringify(collect()));
+  }, 300);
 };
 
 const stageEl = document.querySelector('.zoo-stage');
@@ -532,20 +545,25 @@ function buildExportPanel() {
       el('button', {
         textContent: 'Load settings',
         onclick: () => {
+          let value;
           try {
-            localStorage.setItem(STORE, JSON.stringify(JSON.parse(out.value)));
-            location.reload();
+            value = JSON.parse(out.value);
           } catch (err) {
             alert(`Those settings aren't valid JSON: ${err.message}`);
+            return;
           }
+          if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            alert('Those settings should be a JSON object, as Copy settings gives.');
+            return;
+          }
+          replaceSettings(value);
         },
       }),
       el('button', {
         textContent: 'Reset all',
         onclick: () => {
           if (!confirm('Put everything back to the defaults?')) return;
-          localStorage.removeItem(STORE);
-          location.reload();
+          replaceSettings(null);
         },
       }),
     ),
@@ -658,4 +676,6 @@ renderer.setAnimationLoop((now) => {
   qrCard.update();
   world.render([]);
 });
-window.addEventListener('beforeunload', () => localStorage.setItem(STORE, JSON.stringify(collect())));
+window.addEventListener('beforeunload', () => {
+  if (!replacing) localStorage.setItem(STORE, JSON.stringify(collect()));
+});

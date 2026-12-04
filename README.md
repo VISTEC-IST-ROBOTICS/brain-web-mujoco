@@ -5,7 +5,7 @@
 · [Robot Summon](https://vistec-ist-robotics.github.io/brain-web-mujoco/summon.html)
 
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
-[![Robot models: CC BY 4.0](https://img.shields.io/badge/robot%20models-CC%20BY%204.0-lightgrey.svg)](LICENSE-ASSETS.md)
+[![Robot models: CC BY-NC 4.0](https://img.shields.io/badge/robot%20models-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE-ASSETS.md)
 
 A browser-based MuJoCo simulator for legged robots. MuJoCo compiled to
 WebAssembly runs the physics entirely client-side and Three.js renders it,
@@ -30,7 +30,7 @@ JavaScript: **one MJCF model plus one Python file**.
   a QR card, and save full-size images for ads and posters. See
   [docs/studio.md](docs/studio.md)
 - The menu's Robot Summon card now sits under the Robot Zoo
-- MIT license for the code, CC BY 4.0 for the robot models, and a
+- MIT license for the code, CC BY-NC 4.0 for the robot models, and a
   [citation](#citation-and-license). The unfinished Unitree B1 is removed
 
 ## 🐾 Robot Zoo
@@ -63,7 +63,7 @@ A gacha-style collection game: open a box to get a random robot in one of
 counter.
 
 - Catches fill the **Robodex**, saved in the browser
-- Save a screenshot card of a catch
+- Every catch has a collectable **robot card**, with a holo foil for its tier and a QR code that opens the robot. Save it, share it or print it as a souvenir
 - **Take it for a walk** to open it in the simulator in that colour
   (`?robot=<name>&variant=<id>`, a link you can share)
 
@@ -73,10 +73,10 @@ It is `summon.html`, the **Robot Summon** card on the menu. See [docs/summon.md]
 
 | Robot | Preview | Simulation | Files | License |
 | --- | --- | --- | --- | --- |
-| **Gecko**<br>Quadruped with a bending spine | <img src="public/assets/thumbs/gecko_py.jpg" alt="Gecko" width="160"> | [▶ `?robot=gecko`](https://vistec-ist-robotics.github.io/brain-web-mujoco/?robot=gecko) | [controller](python/robots/gecko.py) · [model](public/assets/gecko/gecko.xml) | [CC BY 4.0](LICENSE-ASSETS.md) |
-| **MORF**<br>Six-legged walking robot | <img src="public/assets/thumbs/morf.jpg" alt="MORF" width="160"> | [▶ `?robot=morf`](https://vistec-ist-robotics.github.io/brain-web-mujoco/?robot=morf) | [controller](python/robots/morf.py) · [model](public/assets/morf/morf.xml) | [CC BY 4.0](LICENSE-ASSETS.md) |
-| **Red Mirror**<br>Stick-insect hexapod | <img src="public/assets/thumbs/red_mirror.jpg" alt="Red Mirror" width="160"> | [▶ `?robot=red_mirror`](https://vistec-ist-robotics.github.io/brain-web-mujoco/?robot=red_mirror) | [controller](python/robots/red_mirror.py) · [model](public/assets/red_mirror/red_mirror.xml) | [CC BY 4.0](LICENSE-ASSETS.md) |
-| **MILLIS**<br>Eight-segment millipede | <img src="public/assets/thumbs/millis8seg.png" alt="MILLIS" width="160"> | [▶ `?robot=millis8seg`](https://vistec-ist-robotics.github.io/brain-web-mujoco/?robot=millis8seg) | [controller](python/robots/millis8seg.py) · [model](public/assets/millis8seg/millis8seg.xml) | [CC BY 4.0](LICENSE-ASSETS.md) |
+| **Gecko**<br>Quadruped with a bending spine | <img src="public/assets/thumbs/gecko_py.jpg" alt="Gecko" width="160"> | [▶ `?robot=gecko`](https://vistec-ist-robotics.github.io/brain-web-mujoco/?robot=gecko) | [controller](python/robots/gecko.py) · [model](public/assets/gecko/gecko.xml) | [CC BY-NC 4.0](LICENSE-ASSETS.md) |
+| **MORF**<br>Six-legged walking robot | <img src="public/assets/thumbs/morf.jpg" alt="MORF" width="160"> | [▶ `?robot=morf`](https://vistec-ist-robotics.github.io/brain-web-mujoco/?robot=morf) | [controller](python/robots/morf.py) · [model](public/assets/morf/morf.xml) | [CC BY-NC 4.0](LICENSE-ASSETS.md) |
+| **Red Mirror**<br>Stick-insect hexapod | <img src="public/assets/thumbs/red_mirror.jpg" alt="Red Mirror" width="160"> | [▶ `?robot=red_mirror`](https://vistec-ist-robotics.github.io/brain-web-mujoco/?robot=red_mirror) | [controller](python/robots/red_mirror.py) · [model](public/assets/red_mirror/red_mirror.xml) | [CC BY-NC 4.0](LICENSE-ASSETS.md) |
+| **MILLIS**<br>Eight-segment millipede | <img src="public/assets/thumbs/millis8seg.png" alt="MILLIS" width="160"> | [▶ `?robot=millis8seg`](https://vistec-ist-robotics.github.io/brain-web-mujoco/?robot=millis8seg) | [controller](python/robots/millis8seg.py) · [model](public/assets/millis8seg/millis8seg.xml) | [CC BY-NC 4.0](LICENSE-ASSETS.md) |
 
 Each can be driven with the keyboard, a gamepad or a touch joystick, or
 left to walk on its own in Watch mode.
@@ -205,6 +205,6 @@ Chuthong, Büscher, Gorb and Manoonpong, "Insect-Inspired Resilient Machines",
 [doi:10.1002/aisy.202500270](https://doi.org/10.1002/aisy.202500270).
 
 - **Code:** [MIT License](LICENSE)
-- **Robot models, meshes and pictures:** [CC BY 4.0](LICENSE-ASSETS.md),
+- **Robot models, meshes and pictures:** [CC BY-NC 4.0](LICENSE-ASSETS.md) (non-commercial use only),
   © BRAIN Lab, VISTEC. Citing this repository is the credit we ask for.
 - The BRAIN and VISTEC logos are not covered by either license.

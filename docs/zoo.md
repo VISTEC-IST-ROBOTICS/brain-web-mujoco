@@ -53,6 +53,10 @@ top, across the whole column, which shows a short recording of the zoo
   - **Food to drop:** which fruit a click drops, or **Any**.
   - **Robots:** show or hide each robot. A hidden robot leaves the pen and
     stops simulating, and the page remembers which robots are hidden.
+  - **Show:** **Food** and **Emoji** hide or show every robot's fruit and
+    the emoji over the robots, for a cleaner view. Robots still eat with
+    the food hidden, and clicking the grass still feeds them. The page
+    remembers both choices.
   - **♪ Music** and **Reset:** Reset puts every robot back at its starting
     spot, for example when they've bunched up.
   - **About the zoo:** a short description.

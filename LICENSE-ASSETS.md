@@ -3,7 +3,7 @@
 The robot models in this repository, their meshes and their pictures are
 © 2026 BRAIN Lab, Vidyasirimedhi Institute of Science and Technology (VISTEC),
 and are licensed under the
-[Creative Commons Attribution 4.0 International License (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+[Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/).
 
 This covers:
 
@@ -21,9 +21,11 @@ is under the MIT License: see [LICENSE](LICENSE).
 
 ## How to give credit
 
-CC BY 4.0 lets you share and adapt these models for any purpose, including
-commercially, as long as you give appropriate credit, link to the license and
-say if you made changes.
+CC BY-NC 4.0 lets you share and adapt these models for non-commercial
+purposes, such as research, teaching and personal projects, as long as you
+give appropriate credit, link to the license and say if you made changes.
+Commercial use is not allowed under this license: for that, contact the BRAIN
+Lab at VISTEC.
 
 The credit we ask for is a citation of this repository, as in
 [CITATION.cff](CITATION.cff) (GitHub's **Cite this repository** button gives it
@@ -34,7 +36,7 @@ in APA and BibTeX):
   author  = {{BRAIN Lab, VISTEC}},
   title   = {{Brain Web MuJoCo: a browser-based MuJoCo simulator for legged robots}},
   year    = {2026},
-  version = {1.3},
+  version = {1.4},
   url     = {https://github.com/VISTEC-IST-ROBOTICS/brain-web-mujoco}
 }
 ```
